@@ -7,9 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "fonts:build": "bash scripts/build-fonts.sh"
+    "fonts:build": "bash scripts/build-fonts.sh",
+    "render:cards": "tsx scripts/render-cards.ts",
+    "verify:renders": "tsx scripts/verify-renders.ts",
+    "compare:cards": "tsx scripts/compare-cards.ts"
   },
   "dependencies": {
     "fflate": "^0.8.3",

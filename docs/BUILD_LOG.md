@@ -72,3 +72,41 @@
   partial). The persona copy test forces each of the six types through generator overrides.
 - `vitest.config.ts` renamed to `.mts` to avoid Vite's CommonJS loader warning.
 - Gate: 113 tests pass, typecheck, lint and build pass.
+
+## Milestone 2: cards
+
+- References: `vraj-01.jpg` to `vraj-13.jpg` are still not in `design/refs/`, so the card-by-card
+  comparison against them has not been done and `npm run compare:cards` exits 1 listing the
+  missing files. What the cards were built from instead: `vraj-kit-DESIGN.md` (exact px spec),
+  the kit's two rendered fixtures (`__tests__/fixtures/recap-story.png` and `recap-x.png`, copied
+  to the ignored `design/refs/kit/`) and the geometry in the kit's `kit/render_cards.py` (read, not
+  run), which gives the hero proportions: number placement, chart baselines, chip and pill sizes,
+  the X hero layout. All card code here is new TypeScript and satori.
+- Commit grouping: the frame and all eleven heroes share files, so the three planned commits
+  (01 to 03, 04 to 07, 08 to 11 plus X and OG) are one commit.
+- Text measurement: opentype.js 2.0 `getAdvanceWidth` throws on Inter (`substitutionType 62
+  lookupType 6 substFormat 2 is not yet supported`) because it always runs GSUB. Measurement is
+  done glyph by glyph with GPOS kerning instead (`advance()` in `src/cards/fonts.ts`). opentype.js
+  2.0's ESM build has no default export, so it is imported by name.
+- `topForBaseline` checked on a real render (steady story 01): the lowest ink row of the meta
+  row, captions, label row, timeline and first detail line is exactly one pixel above the
+  intended baseline (306, 1293, 1451, 1507, 1581). Footer text and pill share the centre y 1802;
+  the pill spans 1764 to 1839.
+- `npm run typecheck` now runs `next typegen` first, because route handlers use the generated
+  `RouteContext` type.
+- Defects found in the first full render and fixed:
+  1. The ink footer pill disappeared on the forest ground (cards 07 and 10) and had weak contrast
+     on blue (04). On cards whose text is lime the pill now takes the text colour with ink type.
+     This follows Vraj's DESIGN.md ("The footer pill is lime with ink type, matching the other
+     lime-ink cards") and departs from the prompt's "solid ink pill" for those four cards.
+  2. The closing card's pink circle crossed 16 px into the left margin. Moved to start at the
+     margin; `verify:renders` caught it.
+- X cards drop the trailing full stop from the inline unit (it is kept on story unit lines), as
+  in Vraj's X cards.
+- Persona pills show the type without "The" so the six fit two columns at 34 px.
+- `verify:renders`: 69 of 69 pass (dimensions, flat ground in the margins, top strip and bottom
+  80 / 48 px, not empty).
+- Production check: `next build` then `next start`: demo GET returns 1080x1920, 1200x675 and
+  1200x630 PNGs with a long cache header; `heatmap&size=x` and unknown ids give 404; POST with a
+  20 KB WrapStats body returns a PNG with `no-store`; a malformed body gives 400 and a 300 KB body
+  413. The route's trace file lists all four fonts.

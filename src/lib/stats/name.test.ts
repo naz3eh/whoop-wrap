@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import opentype from "opentype.js";
+import { parse } from "opentype.js";
 import { describe, expect, it } from "vitest";
 import { defaultHasGlyph, sanitizeFirstName } from "./name";
 
 const load = (f: string) => {
   const b = readFileSync(path.join(process.cwd(), "src/assets/fonts", f));
-  return opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+  return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 };
 const fonts = ["Inter-Medium.ttf", "Inter-Bold.ttf", "BricolageCond-ExtraBold.ttf"].map(load);
 const hasGlyph = (ch: string) => fonts.every((f) => f.hasChar(ch));
