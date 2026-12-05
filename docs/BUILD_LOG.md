@@ -162,3 +162,61 @@
 - Not done here, on purpose: the "Disconnect" button appears only on `/wrap` (M4). Share falls
   back to a download on desktop browsers without file sharing, which is said in the toast.
 - Tests: 131 pass (new: caption draft for all three demo personas, X intent encoding, file names).
+
+## Milestone 4: OAuth, request queue, live data flow
+
+- Routes: `GET /api/auth/login` (8-character state from `crypto.randomBytes` with rejection
+  sampling, cookie `yw_oauth` httpOnly, SameSite Lax, path `/api/auth`, 600 s, 303 to the
+  authorize URL with the five read scopes), `GET /api/auth/callback` (`?error` goes to
+  `/?error=denied` with nothing echoed; state compared with `timingSafeEqual`; code exchanged
+  with `client_id` and `client_secret` in a form body; profile read once, first name kept;
+  iron-session `yw_session` holding `{ accessToken, expiresAt, firstName }` with `ttl` and
+  cookie `maxAge` both equal to `expires_in`), `GET /api/whoop/[resource]` (zod on resource
+  and `nextToken`, server sets `limit=25` and `start`, `no-store`, 401 to `session_expired`,
+  429 to `rate_limited` with `retryAfterSeconds`, other failures to `whoop_unavailable` 502,
+  `maxDuration` 300), `POST /api/auth/logout` (same-origin `Origin` required, revoke, then both
+  cookies cleared, returns `{ ok, revoked }`).
+- Cookies set through `cookies()` in a route handler do reach a returned `NextResponse.redirect`
+  in Next 16.5 (checked with curl: `Set-Cookie: yw_oauth=...; Path=/api/auth; Max-Age=600;
+  HttpOnly; SameSite=lax` on the 303).
+- Queue (`src/lib/whoop/queue.ts`): one module-level p-queue (concurrency 4, 90 starts per 60 s).
+  Token, profile, collections and revoke all go through it. A 429 pauses the queue for the
+  larger of `X-RateLimit-Reset`, `Retry-After` (seconds or HTTP date) and backoff (1, 2, 4 s up
+  to 30 s) plus up to 250 ms jitter, then retries, at most 6 attempts. A wait longer than 30 s is
+  handed back to the browser as `rate_limited` instead, so one function call cannot sit for
+  minutes on a daily-window reset. When `X-RateLimit-Remaining` is 5 or lower the queue holds the
+  next dispatch until the reset.
+- Production guard: `src/instrumentation.ts` calls `resolveBases()` at startup. Checked:
+  `next start` with the fake-server overrides in `.env.local` fails with "WHOOP_API_BASE is set
+  to a non-WHOOP host in production" and serves 500; without them it serves 200, and with no
+  OAuth settings `/api/auth/login` goes to `/?error=config`.
+- `/wrap`: the server reads the session and passes only `signedIn` and the first name. The
+  browser uses stored `yw_stats` from sessionStorage if valid, otherwise builds through the proxy
+  (`src/lib/wrap/proxy-source.ts`: waits out `rate_limited`, up to 12 waits; 3 tries on upstream
+  errors; 401 gives the "your WHOOP session ended" screen). Only `WrapStats` is stored. Disconnect
+  posts to logout, clears sessionStorage and goes to `/?status=disconnected` or
+  `disconnected_local` when WHOOP did not confirm the revoke.
+- Fake WHOOP (`npm run fake-whoop`, `scripts/fake-whoop.ts`): OAuth auth redirect, token, the
+  four v2 collections with `limit`, `start`, `end`, `nextToken`, profile (with an email field the
+  app must drop) and revoke, `X-RateLimit-*` headers, `FAKE_429_EVERY`, `FAKE_DENY`,
+  `FAKE_PERSONA`, `FAKE_EXPIRES_IN`. It logs method and path only.
+- Gate (`npm run e2e:fake`, Playwright against `next dev` on :3000 and the fake on :4100):
+  sign in lands on `/wrap`; `yw_session` is httpOnly, SameSite Lax, 3600 s; the viewer appears;
+  sessionStorage holds only `yw_stats` and localStorage is empty; card 1 downloads as
+  `year-wrap-2026-01-sleep.png`; disconnect lands on `/?status=disconnected` with no cookies and
+  empty sessionStorage; `/wrap` then shows the session-ended screen.
+  With `FAKE_429_EVERY=7`: 64 requests reached the fake, 9 backoffs of about 2 s were logged
+  (one on the revoke), all 51 proxy pages returned 200 and the wrap completed in 18 s.
+- Defects found in the gate and fixed:
+  1. React's dev double mount started two builds; the first kept running, doubled the WHOOP
+     calls (102 for 51 pages) and ran into the 90-a-minute cap (83 s). Builds are now abortable
+     and the effect cleanup aborts the unfinished one: 51 calls, about 1 s on the fake.
+  2. After a 429 the request hung: `Response.body.cancel()` never settled in Node here. The body
+     is now drained with `arrayBuffer()`, and the retry runs.
+- Next's dev request log prints request URLs, including the `nextToken` pagination cursor (not a
+  credential). Our own logger prints only allow-listed fields; `next start` does not log requests.
+- Tests: 154 pass (new: base override guard, OAuth config, state shape and unbiased sampling,
+  constant-time compare, backoff values, 429 header precedence, intervalCap of 90 with fake
+  timers, recovery after two 429s with the queue paused, six-attempt limit, long wait handed
+  back, low-remaining hold, authorize URL scopes without `offline`, page URL limit and start on
+  v2 paths, browser rate-limit wait, session expiry, upstream give-up, abort).

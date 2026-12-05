@@ -45,13 +45,13 @@ async function main() {
     await page.waitForTimeout(350);
     await shot(page, vp.name, "02-progress");
 
-    await page.getByRole("img").first().waitFor({ timeout: 30_000 });
+    await page.locator(".story-frame img").first().waitFor({ timeout: 30_000 });
     await page.getByRole("button", { name: "Pause" }).click();
     await page.waitForTimeout(300);
     await shot(page, vp.name, "03-card-01");
     for (const n of ["04-card-02", "05-card-03"]) {
       await page.keyboard.press("ArrowRight");
-      await page.getByRole("img").first().waitFor();
+      await page.locator(".story-frame img").first().waitFor();
       await page.waitForTimeout(400);
       await shot(page, vp.name, n);
     }
