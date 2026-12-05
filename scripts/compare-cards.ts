@@ -18,7 +18,7 @@ async function main() {
   let made = 0;
   for (const [i, id] of CARD_IDS.entries()) {
     const ours = `renders/${persona}/story-${String(i + 1).padStart(2, "0")}-${id}.png`;
-    const ref = `design/refs/${REFERENCE[id]}`;
+    const ref = [`design/refs/${REFERENCE[id]}`, `design/refs/year-wrap-refs/${REFERENCE[id]}`].find((f) => existsSync(f)) ?? `design/refs/${REFERENCE[id]}`;
     if (!existsSync(ours)) {
       console.error(`${ours} not found: run npm run render:cards first`);
       process.exit(1);

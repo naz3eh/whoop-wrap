@@ -19,6 +19,16 @@ export interface TextProps {
   tracking?: number;
 }
 
+/**
+ * Satori leaves extra space after a word that ends in a kerned pair such as "w," "W." or "Y,"
+ * (about the width of a letter at 52 px; checked on renders). A zero-width joiner between a letter
+ * and a following comma or full stop stops that pair from kerning, which removes the gap. It is
+ * added only when drawing; measurement and alt text use the plain string.
+ */
+export function kernSafe(text: string): string {
+  return text.replace(/([A-Za-z])(?=[,.])/g, "$1\u200d");
+}
+
 export function Text({ text, baseline, font, size, color, x, right, center, width, tracking = 0 }: TextProps) {
   const lh = Math.round(size * 1.25);
   const f = FONT_FAMILY[font];
@@ -45,7 +55,7 @@ export function Text({ text, baseline, font, size, color, x, right, center, widt
   } else {
     style.left = x ?? 0;
   }
-  return <div style={style}>{text}</div>;
+  return <div style={style}>{kernSafe(text)}</div>;
 }
 
 export function Rect(props: { x: number; y: number; w: number; h: number; r?: number; fill?: string; stroke?: string; strokeWidth?: number }) {

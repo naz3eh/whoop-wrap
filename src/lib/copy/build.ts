@@ -52,6 +52,13 @@ export interface CardCopy {
 
 const pct = (x: number) => `${fmtInt(x)}%`;
 const hours = (h: number) => fmt1(h);
+/** Whole hours once the total is large, one decimal for small totals. */
+/** "the Appalachian Trail" becomes "Appalachian Trail" for a bar label, as on the reference card. */
+const barLabel = (l: string) => {
+  const t = l.replace(/^(the|a) /, "");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+const bigHours = (h: number) => (h >= 100 ? fmtInt(h) : fmt1(h));
 const mon = (m: number) => MONTH_SHORT[m];
 const monLong = (m: number) => MONTH_LONG[m];
 
@@ -90,9 +97,9 @@ function sleepCard(s: WrapStats, extremes: boolean): CardCopy {
   const lh = extremes && sl.lowMonth !== null && sl.highMonth !== null;
   const share = sl.stageShare;
   return finish({
-    head: `${hours(sl.totalHours)} hours asleep, one night at a time`,
+    head: `${bigHours(sl.totalHours)} hours asleep, one night at a time`,
     label: "sleep",
-    hero: hours(sl.totalHours),
+    hero: bigHours(sl.totalHours),
     unit: "hours slept.",
     cl: lh ? `short in ${monLong(sl.lowMonth!)}` : "every night counts the same",
     cr: lh ? `longest by ${monLong(sl.highMonth!)}` : "naps are kept separate",
@@ -165,7 +172,7 @@ function strainCard(s: WrapStats): CardCopy {
     hero: fmt1(p.strain),
     unit: "strain.",
     cl: `a normal day is ${fmt1(st.avg)}`,
-    cr: st.ratio !== null ? `${fmt1(st.ratio)}x that, on ${shortDate(p.date)}` : `on ${shortDate(p.date)}`,
+    cr: st.ratio !== null ? `${fmt1(st.ratio)}\u00d7 that, on ${shortDate(p.date)}` : `on ${shortDate(p.date)}`,
     la: "Average day",
     lb: "Hardest day",
     va: fmt1(st.avg),
@@ -362,7 +369,7 @@ function compareCard(s: WrapStats, extremes: boolean): CardCopy {
       label: "for scale",
       hero: fmtRatio(c.ratio),
       unit: `${label}.`,
-      cl: lh ? `shortest distance in ${monLong(lhRaw.lowMonth!)}` : "workouts with distance only",
+      cl: lh ? `shortest in ${monLong(lhRaw.lowMonth!)}` : "workouts with distance only",
       cr: lh ? `farthest by ${monLong(lhRaw.highMonth!)}` : "measured by your workouts",
       la: lh ? "Shortest month" : "You",
       lb: lh ? "Farthest month" : "For scale",
@@ -371,7 +378,7 @@ function compareCard(s: WrapStats, extremes: boolean): CardCopy {
       det: [`${fmtInt(c.you)} km across workouts with distance`, `${label} is ${fmtInt(c.them)} km`],
       items: [
         { value: `${fmtInt(c.you)} km`, label: "You" },
-        { value: `${fmtInt(c.them)} km`, label: c.label },
+        { value: `${fmtInt(c.them)} km`, label: barLabel(c.label) },
       ],
     });
   }
@@ -396,7 +403,7 @@ function compareCard(s: WrapStats, extremes: boolean): CardCopy {
       det: [`${fmt1(c.you)} hours asleep in all`, `${label} run ${fmt1(c.them)} hours`],
       items: [
         { value: `${fmtInt(c.you)} h`, label: "You" },
-        { value: `${fmt1(c.them)} h`, label: c.label },
+        { value: `${fmt1(c.them)} h`, label: barLabel(c.label) },
       ],
     });
   }
@@ -490,7 +497,7 @@ function personaCard(s: WrapStats): CardCopy {
     label: "persona",
     hero: name,
     unit: "",
-    cl: "based on your sleep, recovery and workouts",
+    cl: "based on your year",
     cr: "no quiz required",
     la: w.la,
     lb: w.lb,

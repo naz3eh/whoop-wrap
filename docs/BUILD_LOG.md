@@ -220,3 +220,32 @@
   timers, recovery after two 429s with the queue paused, six-attempt limit, long wait handed
   back, low-remaining hold, authorize URL scopes without `offline`, page URL limit and start on
   v2 paths, browser rate-limit wait, session expiry, upstream give-up, abort).
+
+## Reference comparison (vraj-01 to vraj-13)
+
+- The references arrived in `design/refs/year-wrap-refs/`; `compare:cards` now looks there as
+  well as in `design/refs/`. All thirteen were viewed, then the eleven story cards were compared
+  side by side with their mapped reference (`renders/compare/`, steady persona).
+- The frame (headline, meta row, captions, label row, timeline, details, footer) lines up with
+  the references on all eleven. Gaps found and fixed:
+  1. Streaks (and any line with "w," "W." or "Y,"): satori left about a letter's width of extra
+     space after a word ending in those kerned pairs ("row,  the"). Reproduced in isolation:
+     "rows," "ray," "rot," are fine, "row," "roW," "roY," are not. A zero-width joiner between a
+     letter and a following comma or full stop removes it; a word joiner (U+2060) does not.
+     `Text` adds the joiner when drawing (`kernSafe` in `src/cards/primitives.tsx`).
+  2. Closing: with a two-line headline the hero "next one." ran into the blue circle. The hero
+     size is now also limited so its last line ends 28 px above the circle.
+  3. Persona: a one-word name left an empty band above the pills. The name is now centred in
+     the space above the pills. The selected pill uses the card colour for its text, as on
+     vraj-10, and the caption is "based on your year" so it stays on one line.
+  4. Summary: labels are cream, as on vraj-12, so they read apart from the lime numbers.
+  5. Ratios use the multiplication sign (1.7×, 0.53×) as on vraj-02 and vraj-05. All four
+     fonts have the glyph.
+  6. Compare: bar label reads "Appalachian Trail" (title case, no article) as on vraj-02, and
+     the left caption is "shortest in february" on one line.
+  7. Sleep: hero and headline show whole hours (2,624) once the total is 100 or more, like the
+     whole-number heroes on the references; small totals keep one decimal.
+- Left as is, on purpose: the sleep bars are nearly level because monthly average sleep varies
+  little (7.6 to 7.9 hours); the axis starts at zero and is not cut to exaggerate it. The streak
+  card shows up to 34 thin bars where vraj-06 shows ten labelled ones, because a green streak can
+  be much longer than a 10k streak. `verify:renders`: 69 of 69 pass after the changes.

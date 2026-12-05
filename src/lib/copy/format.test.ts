@@ -15,9 +15,9 @@ describe("format", () => {
     expect(fmtCompact(950)).toBe("950");
   });
   it("formats ratios, signed percents and clocks", () => {
-    expect(fmtRatio(12.4)).toBe("12x");
-    expect(fmtRatio(4.71)).toBe("4.7x");
-    expect(fmtRatio(0.527)).toBe("0.53x");
+    expect(fmtRatio(12.4)).toBe("12\u00d7");
+    expect(fmtRatio(4.71)).toBe("4.7\u00d7");
+    expect(fmtRatio(0.527)).toBe("0.53\u00d7");
     expect(fmtSignedPct(11.2)).toBe("+11%");
     expect(fmtSignedPct(-6)).toBe("-6%");
     expect(fmtSignedPct(0.2)).toBe("0%");

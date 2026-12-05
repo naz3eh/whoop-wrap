@@ -32,11 +32,11 @@ function trim(s: string): string {
   return s.replace(/\.?0+$/, "");
 }
 
-/** Ratio as shown on the comparison card: 12x, 4.7x, 0.53x */
+/** Ratio with a multiplication sign, as on the reference cards: 12×, 4.7×, 0.53× */
 export function fmtRatio(r: number): string {
-  if (r >= 10) return `${fmtInt(r)}x`;
-  if (r >= 1) return `${trim(r.toFixed(1))}x`;
-  return `${trim(r.toFixed(2))}x`;
+  if (r >= 10) return `${fmtInt(r)}\u00d7`;
+  if (r >= 1) return `${trim(r.toFixed(1))}\u00d7`;
+  return `${trim(r.toFixed(2))}\u00d7`;
 }
 
 /** Signed whole percent with an ASCII hyphen: +11%, -6%, 0% */

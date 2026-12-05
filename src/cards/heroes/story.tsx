@@ -262,7 +262,9 @@ function persona(ctx: Ctx) {
   const perLine = Math.min(...words.map((w) => fitNumber(measure, w, "D", ctx.mw, 340, -0.02)));
   const byHeight = avail / (0.7 + 0.93 * (words.length - 1) + 0.05);
   const size = Math.floor(Math.min(340, perLine, byHeight));
-  let yy = ctx.heroTop + 20;
+  // Centre the name block in the space above the pills, so a one-word name leaves no empty band.
+  const blockH = capHeight("D", size) + 0.93 * size * (words.length - 1);
+  let yy = ctx.heroTop + 20 + Math.max(0, (avail - blockH) / 2);
   words.forEach((w, i) => {
     yy += i === 0 ? capHeight("D", size) : 0.93 * size;
     els.push(<Text key={`w${i}`} text={w} x={s.M} baseline={yy} font="D" size={size} color={pal.text} tracking={-0.02} />);
@@ -275,7 +277,7 @@ function persona(ctx: Ctx) {
     const name = PERSONA_NAMES[t].replace(/^The /, "");
     const label = fitLabel(measure, name, "B", 34, pw - 48, 26);
     els.push(on ? <Rect key={`p${i}`} x={x} y={yb} w={pw} h={pillH} r={pillH / 2} fill={P.ink} /> : <Rect key={`p${i}`} x={x} y={yb} w={pw} h={pillH} r={pillH / 2} stroke={P.ink} strokeWidth={6} />);
-    els.push(<Text key={`pt${i}`} text={label.text} center={x + pw / 2} width={pw} baseline={yb + pillH / 2 + capHeight("B", label.size) / 2} font="B" size={label.size} color={on ? pal.accent : pal.text} />);
+    els.push(<Text key={`pt${i}`} text={label.text} center={x + pw / 2} width={pw} baseline={yb + pillH / 2 + capHeight("B", label.size) / 2} font="B" size={label.size} color={on ? pal.bg : pal.text} />);
   });
   return els;
 }
@@ -292,7 +294,7 @@ function summary(ctx: Ctx) {
     const sw = measure(it.value, "D", size, -0.02);
     els.push(<Text key={`sv${i}`} text={it.value} x={s.M} baseline={t0 + rh / 2 + capHeight("D", size) / 2 + 3} font="D" size={size} color={pal.text} tracking={-0.02} />);
     const label = fitLabel(measure, it.label, "X", 38, ctx.mw - sw - 40, 28);
-    els.push(<Text key={`sl${i}`} text={label.text} right={s.M} baseline={t0 + rh / 2 + 13} font="X" size={label.size} color={pal.text} />);
+    els.push(<Text key={`sl${i}`} text={label.text} right={s.M} baseline={t0 + rh / 2 + 13} font="X" size={label.size} color={P.cream} />);
   });
   return els;
 }
@@ -305,7 +307,10 @@ function closing(ctx: Ctx) {
     <Circle key="c2" cx={s.M + 90} cy={bot - 90} r={90} fill={P.pink} />,
   ];
   const lines = ["On to the", "next one."];
-  const size = Math.min(300, ...lines.map((l) => fitNumber(measure, l, "D", ctx.mw, 300, -0.02)));
+  const circleTop = bot - 400;
+  // Two cap heights and one line gap must end at least 28 px above the blue circle.
+  const byHeight = (circleTop - 28 - (ctx.heroTop + 40)) / (2 * 0.7 + 0.16);
+  const size = Math.floor(Math.min(300, byHeight, ...lines.map((l) => fitNumber(measure, l, "D", ctx.mw, 300, -0.02))));
   let y = ctx.heroTop + 40;
   lines.forEach((l, i) => {
     y += capHeight("D", size);
