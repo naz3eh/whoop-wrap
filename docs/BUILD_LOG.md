@@ -29,3 +29,46 @@
   replaces the visual check against `vraj-01.jpg`, which was not available.
 - `.claude/settings.json` sets `"includeCoAuthoredBy": false`.
 - Gate: typecheck, lint, build passed.
+
+## Milestone 1: demo data, stats, copy
+
+- Schemas (`src/lib/whoop/schemas.ts`) were written from `docs/whoop-openapi.json`. `score` is
+  optional everywhere and unknown fields pass through (`z.looseObject`). The profile schema keeps
+  `first_name` and drops every other field at parse time, so the email never enters memory past
+  the parser.
+- Day model: the day of a cycle is the local date of its midpoint in its own offset; an open
+  cycle ends at `asOf`. When two cycles land on one day, the longer one is the primary cycle and
+  supplies strain, recovery and nightly sleep (naps from either still count as naps). A sleep
+  whose cycle was not fetched falls back to the local date it ended. A workout belongs to the
+  cycle whose [start, end) holds its start, else to the local date of its start.
+- Month status is `full`, `partial` or `empty`. Low and high month picks use full months only and
+  return nothing when fewer than two full months have values or the values tie, which triggers
+  the neutral caption.
+- Median sleep onset is taken in "minutes after noon" so that 23:30 and 00:30 average sensibly.
+- Streak headline: the prompt's `{n} green days in a row, and counting` is used only when the
+  streak runs to the last scored day. Otherwise the copy says `..., the longest run`, so the
+  headline never states something the numbers do not show.
+- Comparison card (08): route lengths (marathon, Appalachian Trail, Great Wall) and film runtimes
+  (Lord of the Rings theatrical, Harry Potter series) come from Wikipedia, read 2026-12-05, with
+  the source sentence noted next to each constant. The route or film whose ratio is closest to 1
+  (in log terms) is picked. Food energy (option b) is left out: USDA FoodData Central did not
+  resolve from this machine and no other page read gave a per-item value. The Lord of the Rings
+  extended total is stated as both 683 and 686 minutes on the page, so only the theatrical 558 is
+  used.
+- Recovery bands: no readable WHOOP page states the cut-offs (developer recovery page has none,
+  the Locker article returned 403, support articles need JavaScript). Using 0 to 33, 34 to 66,
+  67 to 100 as a marked assumption in `src/config/recovery.ts`; no threshold number is printed.
+- X web intent: X's docs (docs.x.com, post button guide) document `https://x.com/intent/tweet`
+  with `text`, `url`, `hashtags`, `via`, and say the text appears pre-selected in the composer.
+  `x.com/intent/post` is not documented, so the site will use `x.com/intent/tweet`.
+- Sleep definition: the developer sleep page does not define total sleep. This build uses light +
+  slow-wave + REM. The page's example values give neither that sum nor in-bed minus awake.
+- First names: the browser cannot load the fonts, so `defaultHasGlyph` is a set of 109 lowercase
+  letters measured with opentype.js `hasChar` to exist in all four font files (Bricolage lacks
+  some Latin Extended-A letters such as U+0109). A test re-checks every one against the fonts.
+  Names over 20 characters are truncated rather than replaced.
+- Demo personas (asOf 2026-12-05T18:00Z): steady comes out as The Metronome with a 34-day green
+  streak, grinder as The Grinder, sparse as The Weekend Warrior (starts Jun 11, so June is
+  partial). The persona copy test forces each of the six types through generator overrides.
+- `vitest.config.ts` renamed to `.mts` to avoid Vite's CommonJS loader warning.
+- Gate: 113 tests pass, typecheck, lint and build pass.
