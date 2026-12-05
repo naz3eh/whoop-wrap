@@ -110,3 +110,55 @@
   1200x630 PNGs with a long cache header; `heatmap&size=x` and unknown ids give 404; POST with a
   20 KB WrapStats body returns a PNG with `no-store`; a malformed body gives 400 and a 300 KB body
   413. The route's trace file lists all four fonts.
+
+## Milestone 3: site and viewer
+
+- Landing (`/`): Bricolage lowercase headline, a fanned stack of three real demo cards (heatmap,
+  summary, persona) through `next/image` (spreads on hover, focus or tap), the plain-text
+  "Sign in with WHOOP" button to `/api/auth/login`, a "See a demo" link, the disclaimer and a
+  privacy link. At 390x844 everything fits one screen; at 1440x900 it is two columns.
+  `images.localPatterns` allows exactly those three card URLs and nothing else
+  (`_next/image` for another card returns 400).
+- `/demo`: the synthetic year goes through `demoPageSource` (25 per page, 40 ms delay), the same
+  `buildWrap`, stats, copy and card route as a real wrap. The progress screen shows per-resource
+  record counts, a skeleton and a running workout count as the teaser.
+- Story viewer: 9:16 frame capped by the viewport, cards POSTed to `/api/card/[id]` and shown
+  as decoded blob URLs, prefetch at concurrency 3 nearest-first, segmented progress, 6 s
+  auto-advance, tap zones (left third back), press and hold to pause, swipe, arrow keys, pause on
+  hidden tab, no auto-advance under prefers-reduced-motion, card transitions of 200 ms. Per-card
+  Download and Share (Web Share with files, download fallback with a toast), Download all, an end
+  screen with Download all, Share summary, Replay and an editable caption draft with Copy and an
+  Open X link to `x.com/intent/tweet` (the documented intent). Toasts last 2 s. Body scroll is
+  locked behind the viewer; pinch zoom is kept (`touch-action: pinch-zoom`). Lime focus rings.
+- Download all builds a zip in the browser with fflate (stored, PNGs are already compressed).
+  Checked in headless Chromium: `year-wrap-2026.zip` holds the 11 story PNGs, the 6 X PNGs and a
+  README; a single card downloads as `year-wrap-2026-01-sleep.png`.
+- Privacy page describes what the code does: the five scopes, first name only, fetch and discard,
+  the encrypted httpOnly cookie that lasts as long as the token, session storage, revoke on
+  disconnect, no analytics, no AI on data. The contact line uses `NEXT_PUBLIC_SUPPORT_EMAIL` and
+  says so plainly when it is unset.
+- Metadata: title template, description, Open Graph and X card tags. The image is the demo
+  summary OG card (synthetic data). `metadataBase` comes from `NEXT_PUBLIC_SITE_URL`; unset, it
+  falls back to `http://localhost:3000`, so it must be set on Vercel.
+- Site fonts are WOFF2 Latin subsets (about 20 KB each) built by `scripts/build-fonts.sh`; the
+  card renderer keeps the full TTFs.
+- UX gate: `npm run ux:capture` (Playwright Chromium installed into `node_modules` with
+  `PLAYWRIGHT_BROWSERS_PATH=0`, no global cache) writes landing, progress, three cards, end
+  screen and two error states at 390x844 and 1440x900 into `renders/site/`. It also checks that
+  the sign-in button is above the fold and that every visible control is at least 44x44 px; both
+  pass. The only console errors are the 500s the script forces to show the card error state.
+- Lighthouse 13 mobile (devDependency, run with the same Chromium) against `next start`:
+  `/` performance 99, accessibility 100, best practices 100, SEO 100;
+  `/demo` 100, 100, 100, 100. Remaining notes are unused JavaScript (about 90 KB estimated) and
+  150 ms of render-blocking CSS.
+- Self-critique after the first capture, and the three weakest points fixed:
+  1. The "paused" badge sat on the card's footer date, then (moved up) on the headline. Removed;
+     the pause button shows the state and a screen-reader live region announces it.
+  2. The fanned stack ran off both edges of a 390 px screen, and on desktop the page was a
+     stretched phone column. The fan is tighter and the desktop layout is two columns.
+  3. `/demo` had no `main` landmark (accessibility 98). The viewer root is now `main`.
+  Also: the progress teaser now updates while workouts load instead of only at the end, and the
+  progress skeleton is smaller so the counts stay above the fold.
+- Not done here, on purpose: the "Disconnect" button appears only on `/wrap` (M4). Share falls
+  back to a download on desktop browsers without file sharing, which is said in the toast.
+- Tests: 131 pass (new: caption draft for all three demo personas, X intent encoding, file names).

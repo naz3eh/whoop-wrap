@@ -12,7 +12,8 @@
     "fonts:build": "bash scripts/build-fonts.sh",
     "render:cards": "tsx scripts/render-cards.ts",
     "verify:renders": "tsx scripts/verify-renders.ts",
-    "compare:cards": "tsx scripts/compare-cards.ts"
+    "compare:cards": "tsx scripts/compare-cards.ts",
+    "ux:capture": "PLAYWRIGHT_BROWSERS_PATH=0 tsx scripts/ux-capture.ts"
   },
   "dependencies": {
     "fflate": "^0.8.3",
@@ -34,6 +35,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "lighthouse": "^13.7.0",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",

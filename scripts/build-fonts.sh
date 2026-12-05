@@ -19,3 +19,12 @@ fonttools varLib.instancer "Inter[opsz,wght].ttf" wght=700 opsz=14 -o "$ROOT/src
 fonttools varLib.instancer "Inter[opsz,wght].ttf" wght=800 opsz=14 -o "$ROOT/src/assets/fonts/Inter-ExtraBold.ttf"
 cp OFL-Bricolage.txt OFL-Inter.txt "$ROOT/src/assets/fonts/"
 ls -la "$ROOT/src/assets/fonts"
+
+# Web fonts for the site UI: Latin subsets as WOFF2 (the cards keep the full TTFs above).
+pip install --quiet brotli
+mkdir -p "$ROOT/src/assets/fonts/web"
+UNICODES="U+0020-007E,U+00A0-00FF,U+0100-017F,U+2013-2014,U+2018-201E,U+2022,U+2026,U+2032-2033,U+2190-2193,U+2212"
+for f in Inter-Medium Inter-Bold BricolageCond-ExtraBold; do
+  pyftsubset "$ROOT/src/assets/fonts/$f.ttf" --unicodes="$UNICODES" --layout-features='kern,liga,calt,tnum' --flavor=woff2 --output-file="$ROOT/src/assets/fonts/web/$f.woff2"
+done
+ls -la "$ROOT/src/assets/fonts/web"
