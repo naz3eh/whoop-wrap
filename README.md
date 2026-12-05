@@ -6,10 +6,41 @@ cards are built in the same tab. Nothing is stored on the server.
 
 Uses the official WHOOP API to read your data. Not affiliated with, endorsed by or sponsored by WHOOP.
 
-## Requirements
+## Setup
 
-- Node 22.13 or newer
-- Python 3 (only to rebuild the fonts with `npm run fonts:build`)
+These steps are done by hand, by the owner of the WHOOP developer account.
+
+1. Install Node 22 or newer.
+2. Go to https://developer.whoop.com and sign in with your WHOOP account. Create a Team if asked. Create an App (new apps start on the Sandbox tier, 10 members).
+3. Set the WHOOP App name to the public site name, a contact email, and a privacy policy URL (the site serves one at `/privacy`).
+4. Scopes: `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`. Nothing else.
+5. Redirect URIs: `http://localhost:3000/api/auth/callback` for local work (if the dashboard rejects it, use a Vercel preview URL instead), and `https://{production host}/api/auth/callback` once you know the production host. Each must match `WHOOP_REDIRECT_URI` exactly.
+6. Copy the Client ID and Client Secret into `.env.local`. The secret never goes in git or in chat.
+7. Generate the cookie secret with `openssl rand -base64 32` and put it in `.env.local` as `SESSION_SECRET`.
+
+Then `npm install`, `npm run dev`, and open http://localhost:3000.
+
+## Environment variables
+
+`.env.example` lists all of them, with empty values and these comments. Copy it to `.env.local`.
+
+| Name | Required | What it is for |
+|---|---|---|
+| `WHOOP_CLIENT_ID` | yes | OAuth client id from the WHOOP developer dashboard |
+| `WHOOP_CLIENT_SECRET` | yes | OAuth client secret, server-side only |
+| `WHOOP_REDIRECT_URI` | yes | The exact redirect URI registered in the dashboard, ending in `/api/auth/callback` |
+| `SESSION_SECRET` | yes | 32 or more characters, from `openssl rand -base64 32`. Encrypts the session cookie |
+| `NEXT_PUBLIC_SITE_URL` | yes | Public origin of the site, used for metadata and the OG image URL |
+| `NEXT_PUBLIC_SITE_HOST` | yes | Bare host shown in the card footer pill, for example the domain without `https://` |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | yes | End-user support contact shown on the privacy page (WHOOP terms require one) |
+| `WHOOP_API_BASE` | no | Test override for the API base. Default `https://api.prod.whoop.com/developer`. Used by the fake WHOOP server |
+| `WHOOP_OAUTH_BASE` | no | Test override for the OAuth base. Default `https://api.prod.whoop.com/oauth/oauth2`. Used by the fake WHOOP server |
+| `UPSTASH_REDIS_REST_URL` | no | Shared rate limiter (milestone 6). Stores counters only, never WHOOP data |
+| `UPSTASH_REDIS_REST_TOKEN` | no | Pair of the line above |
+
+In production (`NODE_ENV=production`) the server refuses to start if `WHOOP_API_BASE` or
+`WHOOP_OAUTH_BASE` is set to anything other than the official `https://api.prod.whoop.com` host.
+Without the OAuth variables the site still runs, with sign-in turned off and the demo working.
 
 ## Commands
 
@@ -17,10 +48,31 @@ Uses the official WHOOP API to read your data. Not affiliated with, endorsed by 
 |---|---|
 | `npm run dev` | Development server on http://localhost:3000 |
 | `npm run build` / `npm start` | Production build and server |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` | ESLint |
+| `npm run typecheck` | Generates route types, then `tsc --noEmit` |
+| `npm run lint` | ESLint (`no-console` is an error in `src`) |
 | `npm test` | vitest unit tests |
-| `npm run fonts:build` | Rebuilds the static font instances in `src/assets/fonts/` |
+| `npm run fonts:build` | Rebuilds the static font instances and the web subsets in `src/assets/fonts/` |
+| `npm run render:cards` | Renders every story, X and OG card for the three demo personas into `renders/` |
+| `npm run compare:cards` | Side-by-side sheets of our cards and the reference images in `design/refs/` |
+| `npm run verify:renders` | Checks sizes, margins and ground colour of the rendered cards |
+| `npm run fake-whoop` | Local fake WHOOP OAuth and API server on port 4100 |
+| `npm run e2e:fake` | Signs in against the fake server in headless Chromium and runs the whole flow |
+| `npm run ux:capture` | Site screenshots at 390x844 and 1440x900 into `renders/site/` |
 
-The setup steps, environment variables and data-handling notes are completed in later milestones
-of `docs/BUILD_LOG.md`.
+## Trying the whole flow without WHOOP credentials
+
+1. `npm run fake-whoop` (optionally `FAKE_429_EVERY=7` to return a 429 on every seventh request,
+   `FAKE_PERSONA=grinder` or `sparse`, `FAKE_DENY=1` to act as if consent was refused).
+2. In `.env.local` set any non-empty `WHOOP_CLIENT_ID` and `WHOOP_CLIENT_SECRET`,
+   `WHOOP_REDIRECT_URI=http://localhost:3000/api/auth/callback`, a real `SESSION_SECRET`, and
+   `WHOOP_API_BASE=http://localhost:4100/developer`, `WHOOP_OAUTH_BASE=http://localhost:4100/oauth/oauth2`.
+3. `npm run dev`, open http://localhost:3000 and press Sign in with WHOOP, or run `npm run e2e:fake`.
+
+Remove the two override variables before using real credentials.
+
+## Function duration
+
+Vercel's Hobby plan allows `maxDuration` up to 300 seconds (Vercel docs, read 2026-12-05). The
+WHOOP proxy route (`/api/whoop/[resource]`) uses 300, so a request can wait out 429 backoff inside
+one call; any single wait over 30 seconds is handed back to the browser, which waits and asks
+again. The card route uses 60.
