@@ -374,3 +374,24 @@ until `.next/cache/images` was cleared, and `next start` refuses the fake-server
   one sport is now named after it ("walking"), and a mixed one "on foot".
 - README rewritten for the public repo; `.env.example` carries the variable notes. The cards in
   `docs/readme/` are steady's, rendered with the footer host wrap.naz3eh.com.
+
+## Production card routes return 500
+
+Every dynamic route on the live site returned the Next.js 500 page (`x-matched-path: /500`), while
+the prerendered pages (`/`, `/demo`) served. The same shape is reproduced locally by starting the
+production build with a `WHOOP_API_BASE` that is not the official host: the instrumentation hook
+throws `WHOOP_API_BASE is set to a non-WHOOP host in production. Remove it.`, and Next fails every
+request that needs the server, demo cards included. With the overrides unset, the same build serves
+every card, so the deployment's environment most likely holds one of the two overrides.
+
+- The guard no longer throws at startup. A refused override turns sign-in off (`oauthConfig`
+  returns null), is logged once, and `resolveBases` still refuses to call the host. Demo cards need
+  no session or configuration and render either way.
+- The demo branch of the card route catches render errors and answers a JSON 500, like the POST
+  branch.
+- `tint.ts` marks its art read with `turbopackIgnore`; it had traced the whole project into the
+  card function (596 files, now 259). The art and fonts stay traced by `outputFileTracingIncludes`.
+- The landing cards are `unoptimized`, and the `images.localPatterns` allow-list is gone.
+- `npm run test:prod` builds with production's variables only, starts the server and checks 88 demo
+  card requests (every card and size for each persona, 404 for cards outside a deck), the pages, and
+  a second start with a refused override.

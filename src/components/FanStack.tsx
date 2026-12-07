@@ -40,6 +40,8 @@ export function FanStack() {
         >
           <Image
             src={`/api/card/${c.id}?demo=steady`}
+            // Generated PNGs, already sized and cached at the edge: the optimizer adds nothing.
+            unoptimized
             alt={c.alt}
             width={1080}
             height={1920}

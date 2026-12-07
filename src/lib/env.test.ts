@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ConfigError, OFFICIAL_API_BASE, OFFICIAL_OAUTH_BASE, oauthConfig, resolveBases } from "./env";
+import { register } from "@/instrumentation";
+import { ConfigError, OFFICIAL_API_BASE, OFFICIAL_OAUTH_BASE, oauthConfig, refusedOverride, resolveBases } from "./env";
 
 describe("base override guard", () => {
   it("defaults to the official hosts", () => {
@@ -31,5 +32,29 @@ describe("oauth config", () => {
   });
   it("returns the values when complete", () => {
     expect(oauthConfig(full)?.clientId).toBe("id");
+  });
+});
+
+describe("a refused override in production", () => {
+  const full = { WHOOP_CLIENT_ID: "id", WHOOP_CLIENT_SECRET: "secret", WHOOP_REDIRECT_URI: "https://wrap.example/api/auth/callback", SESSION_SECRET: "x".repeat(32) };
+  it("turns sign-in off instead of taking the server down", () => {
+    const env = { ...full, NODE_ENV: "production", WHOOP_API_BASE: "http://localhost:4100/developer" };
+    expect(refusedOverride(env)).toBe("WHOOP_API_BASE");
+    expect(oauthConfig(env)).toBeNull();
+    expect(oauthConfig({ ...full, NODE_ENV: "production" })).not.toBeNull();
+    expect(refusedOverride({ ...full, NODE_ENV: "development", WHOOP_OAUTH_BASE: "http://localhost:4100/oauth/oauth2" })).toBeNull();
+  });
+  it("does not throw from the instrumentation hook", () => {
+    const saved = process.env.WHOOP_API_BASE;
+    const savedEnv = process.env.NODE_ENV;
+    try {
+      process.env.WHOOP_API_BASE = "http://localhost:4100/developer";
+      (process.env as Record<string, string>).NODE_ENV = "production";
+      expect(() => register()).not.toThrow();
+    } finally {
+      if (saved === undefined) delete process.env.WHOOP_API_BASE;
+      else process.env.WHOOP_API_BASE = saved;
+      (process.env as Record<string, string>).NODE_ENV = savedEnv!;
+    }
   });
 });

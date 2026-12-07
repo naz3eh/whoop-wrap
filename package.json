@@ -19,7 +19,8 @@
     "art:fallback": "tsx scripts/art-fallback.ts",
     "art:report": "tsx scripts/art-report.ts",
     "verify:layout": "tsx scripts/verify-layout.tsx",
-    "render:training": "tsx scripts/render-training.ts"
+    "render:training": "tsx scripts/render-training.ts",
+    "test:prod": "tsx scripts/verify-prod.ts"
   },
   "dependencies": {
     "fflate": "^0.8.3",

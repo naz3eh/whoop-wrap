@@ -44,7 +44,9 @@ function rgb(hex: string): [number, number, number] {
 async function tint(name: ArtName, o: ArtOptions): Promise<TintedArt> {
   const { file } = await artPath(name);
   const size = Math.max(16, Math.round(o.scale));
-  const grey = await sharp(await readFile(file)).flatten({ background: "#ffffff" }).greyscale().resize(size, size, { fit: "contain", background: "#ffffff" }).raw().toBuffer();
+  // The art folder is traced into the card route by outputFileTracingIncludes in next.config.ts;
+  // the ignore comment stops this dynamic path from tracing the whole project.
+  const grey = await sharp(await readFile(/* turbopackIgnore: true */ file)).flatten({ background: "#ffffff" }).greyscale().resize(size, size, { fit: "contain", background: "#ffffff" }).raw().toBuffer();
   const [r, g, b] = rgb(o.ink);
   const out = Buffer.alloc(size * size * 4);
   let x0 = size, y0 = size, x1 = 0, y1 = 0;

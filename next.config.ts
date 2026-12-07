@@ -6,14 +6,6 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/card/[id]": ["./src/assets/fonts/**/*", "./public/art/**/*.png"],
   },
-  images: {
-    // Only the three demo cards on the landing page go through the image optimiser.
-    localPatterns: [
-      { pathname: "/api/card/summary", search: "?demo=steady" },
-      { pathname: "/api/card/favourite", search: "?demo=steady" },
-      { pathname: "/api/card/hardest", search: "?demo=steady" },
-    ],
-  },
   turbopack: {
     rules: {
       "*.css": {

@@ -88,6 +88,7 @@ Then `npm install`, `npm run dev`, and open http://localhost:3000.
 |---|---|
 | `npm run dev` | Development server on http://localhost:3000 |
 | `npm run build` / `npm start` | Production build and server |
+| `npm run test:prod` | Builds with production's variables only, starts the server and checks that every demo card returns a PNG for each persona at every size; then restarts with a refused base override and checks the demo still works |
 | `npm run typecheck` | Generates route types, then `tsc --noEmit` |
 | `npm run lint` | ESLint (`no-console` is an error in `src`) |
 | `npm test` | vitest unit tests |

@@ -52,10 +52,16 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/card/[id]">)
   if (!target) return bad(404, "unknown_card");
   const persona = req.nextUrl.searchParams.get("demo");
   if (!isDemoPersona(persona)) return bad(400, "demo_required");
-  return render(target, demoStats(persona), {
-    host: host(req),
-    headers: { "Cache-Control": "public, max-age=86400, s-maxage=31536000, immutable" },
-  });
+  // Demo cards need no session, cookie or WHOOP configuration.
+  try {
+    return await render(target, demoStats(persona), {
+      host: host(req),
+      headers: { "Cache-Control": "public, max-age=86400, s-maxage=31536000, immutable" },
+    });
+  } catch {
+    log({ event: "card_render_failed", endpoint: "card_demo", status: 500 });
+    return bad(500, "render_failed");
+  }
 }
 
 /** A person's own cards: the body is their WrapStats. Rendered and discarded, never stored. */
