@@ -354,3 +354,23 @@ until `.next/cache/images` was cleared, and `next start` refuses the fake-server
 - `npm run ux:capture` now takes the 390x844 set: landing, card 01, the middle card and the end
   screen for each persona, the sign-in error and the card-load error. It fails on retired copy,
   a wrong card count, the wrong middle card, a paused pill on the card or a small target.
+
+## 2026-12-07, small round
+
+- Month letters: the charts record each letter with the x range of its own month's columns, and
+  `verify:layout` fails on a letter that is off them. Sparse's wide recovery card passes.
+- "most of it" is said only when the part is over half (`leadPhrase`); otherwise the biggest part
+  is named with its share ("Z2 the biggest at 24%"). The caption says "more running than anything
+  else" unless the favourite is over half of the sessions.
+- Shown sums: the hardest card's "in Z4 and Z5" and the zones hero are the sums of the zone labels
+  as printed. "out of 21" is a scale, not a stat, so it no longer blocks a 21.
+- Nap relief: the stats read WHOOP's `need_from_recent_nap` field correctly; the demo generator
+  gave every persona the same nap length (18 to 68 min) and the same relief (half the nap). Each
+  persona now has its own (steady 37 min, grinder 19, sparse 14 after a nap), with the random
+  stream unchanged. The sleep-need axis now starts under what was slept, so sparse's "what you
+  slept" line is drawn.
+- Load: "sessions a week" divides by calendar weeks from the first day with data (sparse: 62 over
+  jun 12 to dec 5, 2.5), not by days with records. Walking is in the "run" group; a group with
+  one sport is now named after it ("walking"), and a mixed one "on foot".
+- README rewritten for the public repo; `.env.example` carries the variable notes. The cards in
+  `docs/readme/` are steady's, rendered with the footer host wrap.naz3eh.com.

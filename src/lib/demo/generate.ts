@@ -203,7 +203,7 @@ export const PERSONA_KNOBS: Record<DemoPersona, Knobs> = {
     hardestRecorded: 84,
   },
   sparse: {
-    nap: { min: 15, span: 25, relief: 0.4 },
+    nap: { min: 15, span: 25, relief: 0.45 },
     vitals: { spo2: 96.3, skinC: 34.1 },
     firstName: "Sam",
     seed: 4242,

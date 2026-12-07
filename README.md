@@ -1,46 +1,86 @@
 # Year Wrap
 
-A website that turns a year of WHOOP data into a set of shareable story cards. A person signs in
-with WHOOP in the browser, the site reads their year through the official WHOOP API v2, and the
-cards are built in the same tab. Nothing is stored on the server.
+A website that turns a year of WHOOP data into a deck of story cards you can save and share.
+
+Live site: https://wrap.naz3eh.com
+Demo, no sign-in needed: https://wrap.naz3eh.com/demo
+
+<p>
+  <img src="docs/readme/favourite.png" alt="Favourite activity card: running, 61 sessions" width="260">
+  <img src="docs/readme/recovery.png" alt="Recovery card: 67% average recovery, with a week by weekday grid" width="260">
+  <img src="docs/readme/summary.png" alt="Summary card: the year's recovery mosaic and six stats" width="260">
+</p>
 
 Uses the official WHOOP API to read your data. Not affiliated with, endorsed by or sponsored by WHOOP.
+
+## What's in a wrap
+
+The deck has up to 17 story cards, in this order:
+
+1. Favourite activity: the sport with the most sessions, its hours and its share of your training time.
+2. Hours of training: the year's total, split by activity group, with kcal and sessions a week.
+3. Hours in strength sessions: count, length, strain and the busiest strength week.
+4. Hardest session: its strain out of 21 on a dial, with the time spent in each heart-rate zone.
+5. Busiest week: the hours in it, against every other week of the year.
+6. Distance: kilometres covered, by week, with the longest session.
+7. Climb: metres climbed, the biggest climb and the top week.
+8. Steps: the year's step count by month and the top day.
+9. Heart-rate zones: hours in Z4 and Z5, and the time in each zone.
+10. Recovery: the average, and every day as a green, amber or red cell.
+11. Sleep: hours asleep a night, with bedtime and wake time week by week.
+12. Nights: sleep efficiency, the stage split, cycles, disturbances and breathing rate.
+13. Sleep need: what WHOOP said you needed against what you slept.
+14. HRV: the average, the month by month line and resting heart rate.
+15. Heart rate: the year's highest heart rate on a dial, with your average and resting rate.
+16. Vitals: skin temperature and SpO2 by month.
+17. Summary: your first name, the year's recovery mosaic and six stats.
+
+A card without enough data for it is skipped, so a short history gives fewer cards. The sparse
+demo persona, whose data starts in June, gets 12. Six of the cards (favourite, hardest, distance,
+recovery, sleep and summary) also come in wide versions for X and for link previews.
+
+## Privacy
+
+- There is no database. The server keeps no WHOOP data.
+- WHOOP data is read once per session, through the server, and turned into cards in your tab.
+- No AI or machine learning runs on WHOOP data.
+- There is no refresh token: the `offline` scope is not requested.
+- The session cookie lasts no longer than the WHOOP access token.
+- Disconnect calls `DELETE /v2/user/access` at WHOOP, then clears the cookies.
+
+The full policy is at [/privacy](https://wrap.naz3eh.com/privacy).
+
+## Demo data
+
+The demo and the test renders use three synthetic personas, steady, grinder and sparse, made by a
+seeded generator in `src/lib/demo/generate.ts`. No real person's data is in this repository.
+
+## Stack
+
+- Next.js (App Router) with React and TypeScript
+- Tailwind CSS
+- iron-session for the encrypted session cookie
+- p-queue for pacing WHOOP API requests
+- zod for checking API responses and stats
+- next/og (Satori) for drawing the cards, opentype.js for text measurement, sharp for images
+- fflate for the zip of all cards
+- Vitest for tests, Playwright for browser checks, ESLint
+- Deployed on Vercel
 
 ## Setup
 
 These steps are done by hand, by the owner of the WHOOP developer account.
 
 1. Install Node 22 or newer.
-2. Go to https://developer.whoop.com and sign in with your WHOOP account. Create a Team if asked. Create an App (new apps start on the Sandbox tier, 10 members).
-3. Set the WHOOP App name to the public site name, a contact email, and a privacy policy URL (the site serves one at `/privacy`).
-4. Scopes: `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`, `read:body_measurement`. Nothing else.
-5. Redirect URIs: `http://localhost:3000/api/auth/callback` for local work (if the dashboard rejects it, use a Vercel preview URL instead), and `https://{production host}/api/auth/callback` once you know the production host. Each must match `WHOOP_REDIRECT_URI` exactly.
-6. Copy the Client ID and Client Secret into `.env.local`. The secret never goes in git or in chat.
-7. Generate the cookie secret with `openssl rand -base64 32` and put it in `.env.local` as `SESSION_SECRET`.
+2. Go to https://developer.whoop.com and sign in with your WHOOP account. Create a Team if asked, then create an App.
+3. Set the App name to the public site name, a contact email, and a privacy policy URL (the site serves one at `/privacy`).
+4. Scopes, exactly these six: `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`, `read:body_measurement`.
+5. Redirect URIs: `https://wrap.naz3eh.com/api/auth/callback` for production, and `http://localhost:3000/api/auth/callback` for local work. Each must match `WHOOP_REDIRECT_URI` exactly.
+6. Copy `.env.example` to `.env.local` and fill it in; each variable is explained there. The client secret never goes in git.
+
+New WHOOP apps allow 10 members on the Sandbox tier; moving up a tier is a review in the WHOOP developer dashboard.
 
 Then `npm install`, `npm run dev`, and open http://localhost:3000.
-
-## Environment variables
-
-`.env.example` lists all of them, with empty values and these comments. Copy it to `.env.local`.
-
-| Name | Required | What it is for |
-|---|---|---|
-| `WHOOP_CLIENT_ID` | yes | OAuth client id from the WHOOP developer dashboard |
-| `WHOOP_CLIENT_SECRET` | yes | OAuth client secret, server-side only |
-| `WHOOP_REDIRECT_URI` | yes | The exact redirect URI registered in the dashboard, ending in `/api/auth/callback` |
-| `SESSION_SECRET` | yes | 32 or more characters, from `openssl rand -base64 32`. Encrypts the session cookie |
-| `NEXT_PUBLIC_SITE_URL` | yes | Public origin of the site, used for metadata and the OG image URL |
-| `NEXT_PUBLIC_SITE_HOST` | yes | Bare host shown in the card footer pill, for example the domain without `https://` |
-| `NEXT_PUBLIC_SUPPORT_EMAIL` | yes | End-user support contact shown on the privacy page (WHOOP terms require one) |
-| `WHOOP_API_BASE` | no | Test override for the API base. Default `https://api.prod.whoop.com/developer`. Used by the fake WHOOP server |
-| `WHOOP_OAUTH_BASE` | no | Test override for the OAuth base. Default `https://api.prod.whoop.com/oauth/oauth2`. Used by the fake WHOOP server |
-| `UPSTASH_REDIS_REST_URL` | no | Shared rate limiter (milestone 6). Stores counters only, never WHOOP data |
-| `UPSTASH_REDIS_REST_TOKEN` | no | Pair of the line above |
-
-In production (`NODE_ENV=production`) the server refuses to start if `WHOOP_API_BASE` or
-`WHOOP_OAUTH_BASE` is set to anything other than the official `https://api.prod.whoop.com` host.
-Without the OAuth variables the site still runs, with sign-in turned off and the demo working.
 
 ## Commands
 
