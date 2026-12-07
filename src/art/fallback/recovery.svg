@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<!-- Year Wrap fallback art: recovery. Black on white, halftone dots, no text. -->
+<defs>
+  <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="7.5" fill="#000"/></pattern>
+  <pattern id="dense" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="8.6" fill="#000"/></pattern>
+  <pattern id="light" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="5" fill="#000"/></pattern>
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="#fff"/>
+<g filter="url(#rough)">
+<path d="M 276 518 L 177 501" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+<path d="M 304 440 L 218 390" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+<path d="M 358 376 L 293 300" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+<path d="M 430 334 L 396 241" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+<path d="M 512 320 L 512 220" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+<path d="M 594 334 L 628 241" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+<path d="M 666 376 L 731 300" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+<path d="M 720 440 L 806 390" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+<path d="M 748 518 L 847 501" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+<path d="M 312 560 A 200 200 0 0 1 712 560 Z" fill="#000"/>
+<path d="M 120 640 Q 220 590 320 640 T 520 640 T 720 640 T 920 640" fill="none" stroke="#000" stroke-width="38" stroke-linecap="round"/>
+<path d="M 120 730 Q 220 680 320 730 T 520 730 T 720 730 T 920 730" fill="none" stroke="url(#dense)" stroke-width="38" stroke-linecap="round"/>
+<path d="M 120 820 Q 220 770 320 820 T 520 820 T 720 820 T 920 820" fill="none" stroke="url(#dots)" stroke-width="38" stroke-linecap="round"/>
+</g>
+</svg>

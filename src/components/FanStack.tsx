@@ -3,10 +3,11 @@
 import Image from "next/image";
 import { useState } from "react";
 
+// The demo year's own cards, from the real card route.
 const CARDS = [
-  { id: "heatmap", alt: "Demo recovery card: green on 175 of 339 days, one square per day" },
-  { id: "summary", alt: "Demo summary card: the year in six numbers" },
-  { id: "persona", alt: "Demo persona card: the metronome, apparently" },
+  { id: "favourite", alt: "Demo card: running, the favourite sport of the year, with sessions by sport" },
+  { id: "summary", alt: "Demo card: the year's summary, a recovery mosaic and six metrics" },
+  { id: "hardest", alt: "Demo card: the hardest workout's strain on a 0 to 21 dial" },
 ] as const;
 
 const POSE = [

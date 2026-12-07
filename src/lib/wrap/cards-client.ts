@@ -1,13 +1,21 @@
 import { strToU8, zipSync } from "fflate";
 import { APP_NAME } from "@/config/brand";
-import { buildCopy, CARD_IDS, X_CARD_IDS, type CardId, type XCardId } from "@/lib/copy/build";
-import { fmtInt, fmtSignedPct } from "@/lib/copy/format";
+import { sportNameLower } from "@/art/categories";
+import { isWideCard, type WideId } from "@/cards/deck/meta";
+import { buildDeck, summaryCopy, type DeckId } from "@/lib/copy/deck";
+import { fmtInt } from "@/lib/copy/format";
 import type { WrapStats } from "@/lib/stats";
 
 // Browser helpers for the card images. Every PNG comes from POST /api/card/[id] with the
 // person's own stats, so what they see is exactly what they download.
 
-export type CardSizeName = "story" | "x";
+export type CardSizeName = "story" | "x" | "og";
+
+/** The person's story cards, in deck order. */
+export const deckIds = (stats: WrapStats): DeckId[] => buildDeck(stats).map((d) => d.id);
+
+/** The cards of the deck that also exist at the X size, in deck order. */
+export const wideIds = (stats: WrapStats): WideId[] => deckIds(stats).filter(isWideCard);
 
 export class CardError extends Error {
   constructor(public status: number) {
@@ -15,7 +23,7 @@ export class CardError extends Error {
   }
 }
 
-export async function fetchCard(id: CardId, size: CardSizeName, stats: WrapStats, signal?: AbortSignal): Promise<Blob> {
+export async function fetchCard(id: DeckId, size: CardSizeName, stats: WrapStats, signal?: AbortSignal): Promise<Blob> {
   const res = await fetch(`/api/card/${id}?size=${size}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -29,10 +37,11 @@ export async function fetchCard(id: CardId, size: CardSizeName, stats: WrapStats
 
 const slug = APP_NAME.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-export function cardFileName(stats: WrapStats, id: CardId, size: CardSizeName): string {
-  const list: readonly string[] = size === "story" ? CARD_IDS : X_CARD_IDS;
+/** Numbered by the card's place in its own set: the deck for story, the wide cards for X and OG. */
+export function cardFileName(stats: WrapStats, id: DeckId, size: CardSizeName): string {
+  const list: readonly string[] = size === "story" ? deckIds(stats) : wideIds(stats);
   const n = String(list.indexOf(id) + 1).padStart(2, "0");
-  return `${slug}-${stats.meta.year}-${size === "story" ? "" : "x-"}${n}-${id}.png`;
+  return `${slug}-${stats.meta.year}-${size === "story" ? "" : `${size}-`}${n}-${id}.png`;
 }
 
 export function downloadBlob(blob: Blob, name: string): void {
@@ -62,12 +71,11 @@ export async function shareBlob(blob: Blob, name: string, title: string): Promis
   }
 }
 
-/** A zip of the 11 story PNGs and the 6 X PNGs, built in the browser. */
-export async function zipAllCards(stats: WrapStats, have: (id: CardId) => Blob | undefined, onStep?: (done: number, total: number) => void): Promise<Blob> {
-  const jobs: { id: CardId; size: CardSizeName }[] = [
-    ...CARD_IDS.map((id) => ({ id, size: "story" as const })),
-    ...X_CARD_IDS.map((id: XCardId) => ({ id, size: "x" as const })),
-  ];
+/** A zip of every story PNG in the deck and the X PNGs of the wide cards, built in the browser. */
+export async function zipAllCards(stats: WrapStats, have: (id: DeckId) => Blob | undefined, onStep?: (done: number, total: number) => void): Promise<Blob> {
+  const story = deckIds(stats);
+  const x = wideIds(stats);
+  const jobs: { id: DeckId; size: CardSizeName }[] = [...story.map((id) => ({ id, size: "story" as const })), ...x.map((id) => ({ id, size: "x" as const }))];
   const files: Record<string, Uint8Array> = {};
   let done = 0;
   const queue = [...jobs];
@@ -80,7 +88,7 @@ export async function zipAllCards(stats: WrapStats, have: (id: CardId) => Blob |
     }
   };
   await Promise.all([worker(), worker(), worker()]);
-  files["README.txt"] = strToU8(`${APP_NAME} ${stats.meta.year}\n11 story cards (1080x1920) and 6 X cards (1200x675).\n`);
+  files["README.txt"] = strToU8(`${APP_NAME} ${stats.meta.year}\n${story.length} story cards (1080x1920) and ${x.length} X cards (1200x675).\n`);
   // PNGs are already compressed, so store them as they are.
   const zipped = zipSync(files, { level: 0 });
   return new Blob([zipped as BlobPart], { type: "application/zip" });
@@ -90,17 +98,18 @@ export function zipFileName(stats: WrapStats): string {
   return `${slug}-${stats.meta.year}.zip`;
 }
 
-/** An editable, lowercase caption draft with real numbers from the stats. */
+/**
+ * An editable, lowercase caption draft. Its numbers are the summary card's own headline, so the
+ * caption and the deck can never disagree.
+ */
 export function captionDraft(stats: WrapStats): string {
-  const s = stats.summary;
-  const parts: string[] = [];
-  if (s.hoursSlept > 0) parts.push(`${fmtInt(s.hoursSlept)} hours asleep`);
-  if (s.greenDays > 0) parts.push(`${fmtInt(s.greenDays)} green days`);
-  if (s.workouts > 0) parts.push(`${fmtInt(s.workouts)} workouts`);
-  else if (s.hrvChangePercent !== null) parts.push(`hrv ${fmtSignedPct(s.hrvChangePercent)}`);
-  const persona = buildCopy(stats).persona.hero.toLowerCase();
-  const numbers = parts.slice(0, 3).join(", ");
-  return `my ${stats.meta.year}, wrapped: ${numbers || `${fmtInt(s.daysCovered)} days tracked`}. apparently i'm ${persona.startsWith("the ") ? persona : `the ${persona}`}.`;
+  const head = summaryCopy(stats).head.trim();
+  const fav = stats.training.favourite.bySessions;
+  const numbers = head || `${fmtInt(stats.meta.daysCovered)} days tracked`;
+  // "mostly" only when the favourite is over half of the sessions.
+  const share = fav && stats.training.totals.sessions > 0 ? fav.sessions / stats.training.totals.sessions : 0;
+  const tail = fav ? (share > 0.5 ? ` mostly ${sportNameLower(fav.name)}.` : ` more ${sportNameLower(fav.name)} than anything else.`) : "";
+  return `my ${stats.meta.year}, wrapped: ${numbers}.${tail}`;
 }
 
 /** X's documented post web intent (docs.x.com, read 2026-12-05). The person presses Post. */

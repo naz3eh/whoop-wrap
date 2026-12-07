@@ -1,13 +1,15 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { targets } from "./lib/cards";
 import { withServer } from "./lib/server";
 
-// Renders every story, X and OG card for the three demo personas by calling the real card route,
-// so the files are exactly what users get.
+// Renders every demo persona's deck (story size) and its wide cards (X and OG) by calling the
+// real card route, so the files are exactly what users get. Old renders are cleared first, so a
+// card that leaves the deck leaves renders/ too.
 
 async function main() {
   const list = targets();
+  for (const p of new Set(list.map((t) => t.persona))) await rm(`renders/${p}`, { recursive: true, force: true });
   await withServer(async (base) => {
     let done = 0;
     const queue = [...list];

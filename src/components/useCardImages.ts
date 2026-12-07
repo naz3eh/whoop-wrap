@@ -1,28 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CARD_IDS, type CardId } from "@/lib/copy/build";
+import type { DeckId } from "@/lib/copy/deck";
 import type { WrapStats } from "@/lib/stats";
-import { fetchCard } from "@/lib/wrap/cards-client";
+import { deckIds, fetchCard } from "@/lib/wrap/cards-client";
 
 export type CardImage = { status: "loading" } | { status: "ready"; url: string; blob: Blob } | { status: "error" };
 
 const CONCURRENCY = 3;
 
-type Setter = (fn: (m: Partial<Record<CardId, CardImage>>) => Partial<Record<CardId, CardImage>>) => void;
+type Setter = (fn: (m: Partial<Record<DeckId, CardImage>>) => Partial<Record<DeckId, CardImage>>) => void;
 
 /** Loads cards with a fixed concurrency, nearest to the current card first. */
 class CardLoader {
-  started = new Set<CardId>();
+  started = new Set<DeckId>();
   urls: string[] = [];
   active = 0;
   current = 0;
   disposed = false;
 
+  private ids: DeckId[];
+
   constructor(
     private stats: WrapStats,
     private set: Setter,
-  ) {}
+  ) {
+    this.ids = deckIds(stats);
+  }
 
   private distance(i: number) {
     return i >= this.current ? i - this.current : 100 + this.current - i;
@@ -30,13 +34,13 @@ class CardLoader {
 
   pump() {
     while (!this.disposed && this.active < CONCURRENCY) {
-      const next = [...CARD_IDS.keys()].sort((a, b) => this.distance(a) - this.distance(b)).find((i) => !this.started.has(CARD_IDS[i]));
+      const next = [...this.ids.keys()].sort((a, b) => this.distance(a) - this.distance(b)).find((i) => !this.started.has(this.ids[i]));
       if (next === undefined) return;
-      this.load(CARD_IDS[next]);
+      this.load(this.ids[next]);
     }
   }
 
-  private load(id: CardId) {
+  private load(id: DeckId) {
     this.started.add(id);
     this.active += 1;
     this.set((m) => ({ ...m, [id]: { status: "loading" } }));
@@ -59,7 +63,7 @@ class CardLoader {
       });
   }
 
-  retry(id: CardId) {
+  retry(id: DeckId) {
     this.started.delete(id);
     this.pump();
   }
@@ -71,11 +75,11 @@ class CardLoader {
 }
 
 /**
- * Fetches all 11 story PNGs with a concurrency of 3, nearest to the current card first, and
+ * Fetches every story PNG of the person's deck with a concurrency of 3, nearest to the current card first, and
  * decodes each one before it is marked ready.
  */
 export function useCardImages(stats: WrapStats, current: number) {
-  const [images, setImages] = useState<Partial<Record<CardId, CardImage>>>({});
+  const [images, setImages] = useState<Partial<Record<DeckId, CardImage>>>({});
   const loader = useRef<CardLoader | null>(null);
 
   useEffect(() => {
@@ -91,6 +95,6 @@ export function useCardImages(stats: WrapStats, current: number) {
     loader.current.pump();
   }, [current]);
 
-  const retry = useCallback((id: CardId) => loader.current?.retry(id), []);
+  const retry = useCallback((id: DeckId) => loader.current?.retry(id), []);
   return { images, retry };
 }

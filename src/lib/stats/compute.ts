@@ -1,15 +1,13 @@
-import { COMPARISONS, type ComparisonConstant } from "@/config/comparisons";
-import { PERSONA_THRESHOLDS as T, PERSONA_TYPES, type PersonaId, type PersonaType } from "@/config/persona";
 import { recoveryBand } from "@/config/recovery";
 import type { Cycle, RawWhoopYear, Sleep, Workout } from "@/lib/whoop/schemas";
 import { sanitizeFirstName } from "./name";
-import { argMax, argMin, clamp01, finite, mean, median, ratio, round, sum } from "./math";
+import { computeExtras, type BodyMeasurement } from "./training";
+import { argMax, argMin, finite, mean, median, ratio, sum } from "./math";
 import type { MonthStatus, WrapStats } from "./schema";
 import {
   addDays,
   dayOfMonth,
   daysBetween,
-  isWeekend,
   lastDayOfMonth,
   localDate,
   localMinuteOfDay,
@@ -19,20 +17,22 @@ import {
   weekdayIndex,
 } from "./time";
 
+/** Fewer recovery scores than this and the year counts as low data. */
+const MIN_RECOVERY_DAYS = 30;
+
 export interface ComputeOptions {
   /** ISO instant that stands for "now". Open cycles end here. */
   asOf: string;
   year: number;
   /** Checks that a character exists in both card fonts. */
   hasGlyph?: (ch: string) => boolean;
+  /** The single body-measurement record, or null when it could not be read. */
+  body?: BodyMeasurement | null;
 }
 
 interface DayWorkout {
   sport: string;
   minutes: number;
-  kcal: number;
-  distanceKm: number | null;
-  zones: number[] | null;
 }
 
 interface Day {
@@ -51,6 +51,8 @@ interface Day {
   performance: number | null;
   consistency: number | null;
   onsetMin: number | null;
+  /** Local minute of day when the main sleep ended. */
+  wakeMin: number | null;
   mainSleepMin: number;
   naps: number;
   napMin: number;
@@ -88,6 +90,7 @@ function emptyDay(date: string): Day {
     performance: null,
     consistency: null,
     onsetMin: null,
+    wakeMin: null,
     mainSleepMin: 0,
     naps: 0,
     napMin: 0,
@@ -192,6 +195,7 @@ function buildDays(raw: RawWhoopYear, asOfMs: number, windowStart: string, windo
       day.performance = finite(s.score.sleep_performance_percentage ?? null);
       day.consistency = finite(s.score.sleep_consistency_percentage ?? null);
       day.onsetMin = onset;
+      day.wakeMin = localMinuteOfDay(toMs(s.end), s.timezone_offset);
     }
   }
 
@@ -223,18 +227,9 @@ function buildDays(raw: RawWhoopYear, asOfMs: number, windowStart: string, windo
 }
 
 function toDayWorkout(w: Workout): DayWorkout {
-  const sc = w.score!;
-  const z = sc.zone_durations;
   return {
     sport: sportDisplayName(w.sport_name),
     minutes: Math.max(0, (toMs(w.end) - toMs(w.start)) / MS_PER_MIN),
-    kcal: finite(sc.kilojoule / KJ_PER_KCAL) ?? 0,
-    distanceKm: typeof sc.distance_meter === "number" ? finite(sc.distance_meter / 1000) : null,
-    zones: z
-      ? [z.zone_zero_milli, z.zone_one_milli, z.zone_two_milli, z.zone_three_milli, z.zone_four_milli, z.zone_five_milli].map(
-          (v) => v / MS_PER_MIN,
-        )
-      : null,
   };
 }
 
@@ -312,59 +307,6 @@ function hrvChange(values: number[]): number | null {
   return finite(Math.round(((late - early) / early) * 100));
 }
 
-function pickComparison(totalKm: number, totalHours: number, list: ComparisonConstant[]): WrapStats["comparisons"] {
-  const closest = (you: number, items: ComparisonConstant[], toUnit: (c: ComparisonConstant) => number) => {
-    let best: { c: ComparisonConstant; r: number } | null = null;
-    for (const c of items) {
-      const them = toUnit(c);
-      if (them <= 0) continue;
-      const r = you / them;
-      if (!best || Math.abs(Math.log(r)) < Math.abs(Math.log(best.r))) best = { c, r };
-    }
-    return best;
-  };
-  if (totalKm >= 50) {
-    const pick = closest(totalKm, list.filter((c) => c.kind === "route"), (c) => c.value);
-    if (pick) {
-      return { kind: "route", id: pick.c.id, label: pick.c.label, you: totalKm, them: pick.c.value, unit: "km", ratio: pick.r };
-    }
-  }
-  if (totalHours > 0) {
-    const pick = closest(totalHours, list.filter((c) => c.kind === "film"), (c) => c.value / 60);
-    if (pick) {
-      return { kind: "film", id: pick.c.id, label: pick.c.label, you: totalHours, them: pick.c.value / 60, unit: "h", ratio: pick.r };
-    }
-    return { kind: "days", id: "full-days", label: "full days", you: totalHours / 24, them: 1, unit: "days", ratio: totalHours / 24 };
-  }
-  return null;
-}
-
-export function scorePersona(inputs: WrapStats["persona"]["inputs"]): Record<PersonaType, number> {
-  const c = (x: number | null) => clamp01(x);
-  const rm = T.recoveryMachine;
-  const gr = T.grinder;
-  const v = (x: number | null, f: (n: number) => number) => (x === null ? null : f(x));
-  return {
-    "recovery-machine":
-      0.5 * c(v(inputs.avgRecovery, (x) => (x - rm.recoveryFloor) / rm.recoverySpan)) +
-      0.5 * c(v(inputs.greenShare, (x) => (x - rm.greenFloor) / rm.greenSpan)),
-    grinder:
-      c(v(inputs.avgDayStrain, (x) => (x - gr.strainFloor) / gr.strainSpan)) *
-      (inputs.avgRecovery !== null && inputs.avgRecovery < gr.lowRecoveryBelow ? 1 : gr.damping),
-    metronome: c(v(inputs.avgSleepConsistency, (x) => (x - T.metronome.consistencyFloor) / T.metronome.consistencySpan)),
-    "night-owl": c(v(inputs.medianOnsetHoursAfterNoon, (x) => (x - T.nightOwl.onsetFloor) / T.nightOwl.onsetSpan)),
-    "weekend-warrior": c(v(inputs.weekendWorkoutShare, (x) => (x - T.weekendWarrior.baseline) / T.weekendWarrior.span)),
-    "comeback-kid": c(v(inputs.hrvChangePercent, (x) => x / T.comebackKid.hrvSpanPercent)),
-  };
-}
-
-export function pickPersona(scores: Record<PersonaType, number>, recoveryDays: number): PersonaId {
-  if (recoveryDays < T.minRecoveryDays) return "fresh-start";
-  let best: PersonaType = PERSONA_TYPES[0];
-  for (const t of PERSONA_TYPES) if (scores[t] > scores[best]) best = t;
-  return best;
-}
-
 export function computeWrap(raw: RawWhoopYear, opts: ComputeOptions): WrapStats {
   const asOfMs = toMs(opts.asOf);
   const year = opts.year;
@@ -416,6 +358,10 @@ export function computeWrap(raw: RawWhoopYear, opts: ComputeOptions): WrapStats 
     naps: sum(days.map((d) => d.naps)),
     napMinutes: sum(days.map((d) => d.napMin)),
     medianOnsetMinute: medianAfterNoon === null ? null : (medianAfterNoon + 720) % 1440,
+    noDataAvgMinutes: null,
+    bands: sleepDays
+      .filter((d) => d.onsetMin !== null && d.wakeMin !== null)
+      .map((d) => ({ date: d.date, onset: Math.round(d.onsetMin as number) % 1440, wake: Math.round(d.wakeMin as number) % 1440 })),
     ...lowHigh(monthlyAvgHours, status),
   };
 
@@ -465,6 +411,8 @@ export function computeWrap(raw: RawWhoopYear, opts: ComputeOptions): WrapStats 
   const monthlyHrv = monthly(days, (d) => d.hrv);
   let hrvPeak: Day | null = null;
   for (const d of hrvDays) if (!hrvPeak || (d.hrv as number) > (hrvPeak.hrv as number)) hrvPeak = d;
+  const bandBuckets: number[][] = Array.from({ length: 12 }, () => []);
+  for (const d of hrvDays) bandBuckets[monthIndex(d.date)].push(d.hrv as number);
   const hrv: WrapStats["hrv"] = {
     days: hrvDays.length,
     avg: mean(hrvDays.map((d) => d.hrv as number)),
@@ -473,60 +421,23 @@ export function computeWrap(raw: RawWhoopYear, opts: ComputeOptions): WrapStats 
     firstMonth: hrvDays.length ? monthIndex(hrvDays[0].date) : null,
     peak: hrvPeak ? { date: hrvPeak.date, value: hrvPeak.hrv as number } : null,
     ...lowHigh(monthlyHrv, status),
+    monthlyBand: bandBuckets.map((b) => (b.length ? { low: Math.min(...b), high: Math.max(...b) } : null)),
   };
 
-  // Workouts
-  const allWorkouts = days.flatMap((d) => d.workouts.map((w) => ({ ...w, date: d.date })));
-  const sportMap = new Map<string, { name: string; sessions: number; minutes: number }>();
-  for (const w of allWorkouts) {
-    const s = sportMap.get(w.sport) ?? { name: w.sport, sessions: 0, minutes: 0 };
-    s.sessions += 1;
-    s.minutes += w.minutes;
-    sportMap.set(w.sport, s);
-  }
-  const bySport = [...sportMap.values()]
-    .sort((a, b) => b.minutes - a.minutes || b.sessions - a.sessions || a.name.localeCompare(b.name))
-    .slice(0, 5);
-  const byMonth = Array.from({ length: 12 }, () => 0);
-  const byWeekday = Array.from({ length: 7 }, () => 0);
-  const monthlyDistanceKm = Array.from({ length: 12 }, () => 0);
-  let weekend = 0;
-  for (const w of allWorkouts) {
-    byMonth[monthIndex(w.date)] += 1;
-    byWeekday[weekdayIndex(w.date)] += 1;
-    if (isWeekend(w.date)) weekend += 1;
-    if (w.distanceKm !== null) monthlyDistanceKm[monthIndex(w.date)] += w.distanceKm;
-  }
-  const distanceKm = sum(monthlyDistanceKm);
-  const workouts: WrapStats["workouts"] = {
-    count: allWorkouts.length,
-    totalMinutes: sum(allWorkouts.map((w) => w.minutes)),
-    bySport,
-    byMonth,
-    byWeekday,
-    ...lowHigh(
-      byMonth.map((n, i) => (status[i] === "empty" ? null : n)),
-      status,
-    ),
-    weekendShare: allWorkouts.length ? weekend / allWorkouts.length : null,
-    distanceKm,
-    monthlyDistanceKm,
-    kcal: sum(allWorkouts.map((w) => w.kcal)),
-    activeDays: days.filter((d) => d.workouts.length > 0).length,
+  // Resting heart rate: year average and the change from the first to the last complete month.
+  const monthlyRhr = monthly(days, (d) => d.restingHr);
+  const fullWithRhr = monthlyRhr.flatMap((v, i) => (v !== null && status[i] === "full" ? [i] : []));
+  const rhrStart = fullWithRhr.length >= 2 ? fullWithRhr[0] : null;
+  const rhrEnd = fullWithRhr.length >= 2 ? fullWithRhr[fullWithRhr.length - 1] : null;
+  const restingHr: WrapStats["restingHr"] = {
+    avg: mean(days.filter((d) => d.restingHr !== null).map((d) => d.restingHr as number)),
+    monthlyMean: monthlyRhr,
+    startMonth: rhrStart,
+    endMonth: rhrEnd,
+    change: rhrStart !== null && rhrEnd !== null ? finite((monthlyRhr[rhrEnd] as number) - (monthlyRhr[rhrStart] as number)) : null,
   };
 
-  // Zones
-  const zoned = allWorkouts.filter((w) => w.zones !== null);
-  const zoneMinutes = [0, 1, 2, 3, 4, 5].map((i) => sum(zoned.map((w) => (w.zones as number[])[i])));
-  const zoneTotal = sum(zoneMinutes);
-  const zones: WrapStats["zones"] = {
-    minutes: zoneMinutes,
-    hardMinutes: zoneMinutes[4] + zoneMinutes[5],
-    totalMinutes: zoneTotal,
-    peakZone: zoneTotal > 0 ? argMax(zoneMinutes) : null,
-    workoutsWithZones: zoned.length,
-  };
-
+  // Workout days, for the run of training days.
   // Streaks: a missing day breaks a run.
   const cal = dataStart ? calendar(dataStart, windowEnd) : [];
   const green = longestRun(cal, (d) => {
@@ -546,24 +457,16 @@ export function computeWrap(raw: RawWhoopYear, opts: ComputeOptions): WrapStats 
     greenDays: counts.green,
   };
 
-  // Persona
-  const inputs: WrapStats["persona"]["inputs"] = {
-    avgRecovery: recovery.avg,
-    greenShare: recovery.scoredDays ? counts.green / recovery.scoredDays : null,
-    avgDayStrain: avgStrain,
-    avgSleepConsistency: sleep.avgConsistency,
-    medianOnsetHoursAfterNoon: medianAfterNoon === null ? null : medianAfterNoon / 60,
-    weekendWorkoutShare: workouts.weekendShare,
-    hrvChangePercent: hrv.changePercent,
-  };
-  const scores = scorePersona(inputs);
-  const persona: WrapStats["persona"] = {
-    id: pickPersona(scores, recovery.scoredDays),
-    scores: Object.fromEntries(PERSONA_TYPES.map((t) => [t, round(scores[t], 4)])) as Record<PersonaType, number>,
-    inputs,
-  };
+  // Under a month of recovery scores the deck reads as a short year.
+  const lowData = recovery.scoredDays < MIN_RECOVERY_DAYS;
 
-  const lowData = recovery.scoredDays < T.minRecoveryDays;
+  const cycleDayById = new Map<number, string>();
+  for (const c of raw.cycle) {
+    const d = cycleDay(c, asOfMs);
+    if (d >= windowStart && d <= windowEnd) cycleDayById.set(c.id, d);
+  }
+  const extras = computeExtras(raw, { windowStart, windowEnd, monthStatus: status, cycleDayById, body: opts.body ?? null });
+  sleep.noDataAvgMinutes = extras.noDataAvgMinutes;
 
   return {
     meta: {
@@ -581,20 +484,15 @@ export function computeWrap(raw: RawWhoopYear, opts: ComputeOptions): WrapStats 
     recovery,
     strain,
     hrv,
-    workouts,
-    zones,
     streaks,
-    persona,
-    comparisons: pickComparison(distanceKm, sleep.totalHours, COMPARISONS),
-    summary: {
-      hoursSlept: sleep.totalHours,
-      greenDays: counts.green,
-      hrvChangePercent: hrv.changePercent,
-      workouts: workouts.count,
-      peakStrain: strain.peak?.strain ?? null,
-      greenStreak: green.length,
-      recoveryDays: recovery.scoredDays,
-      daysCovered: days.length,
-    },
+    training: extras.training,
+    distance: extras.distance,
+    climb: extras.climb,
+    steps: extras.steps,
+    nights: extras.nights,
+    sleepNeed: extras.sleepNeed,
+    heart: extras.heart,
+    vitals: extras.vitals,
+    restingHr,
   };
 }

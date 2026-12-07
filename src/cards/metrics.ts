@@ -1,5 +1,5 @@
 // Measured font metrics (units per em) of the bundled static instances.
-export type FontKey = "D" | "M" | "B" | "X";
+export type FontKey = "D" | "M" | "B" | "X" | "S";
 
 export const FONT_METRICS: Record<FontKey, { ascent: number; descent: number; em: number; cap: number }> = {
   // Bricolage Grotesque condensed ExtraBold: ascent 930, descent 270, em 1000.
@@ -8,13 +8,16 @@ export const FONT_METRICS: Record<FontKey, { ascent: number; descent: number; em
   M: { ascent: 1984, descent: 494, em: 2048, cap: 0.727 },
   B: { ascent: 1984, descent: 494, em: 2048, cap: 0.727 },
   X: { ascent: 1984, descent: 494, em: 2048, cap: 0.727 },
+  // Big Shoulders Display Black: hhea ascent 1968, descent 426, em 2000, cap height 1600.
+  S: { ascent: 1968, descent: 426, em: 2000, cap: 0.8 },
 };
 
-export const FONT_FAMILY: Record<FontKey, { family: string; weight: 500 | 700 | 800 }> = {
+export const FONT_FAMILY: Record<FontKey, { family: string; weight: 500 | 700 | 800 | 900 }> = {
   D: { family: "Bricolage", weight: 800 },
   M: { family: "Inter", weight: 500 },
   B: { family: "Inter", weight: 700 },
   X: { family: "Inter", weight: 800 },
+  S: { family: "Big Shoulders Display", weight: 900 },
 };
 
 /**

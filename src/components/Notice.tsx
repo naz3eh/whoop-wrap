@@ -24,7 +24,7 @@ export function Notice() {
   }, []);
   if (!text) return null;
   return (
-    <p role="status" className="rounded-2xl bg-[#262626] px-4 py-3 text-base text-cream">
+    <p role="status" className="rounded-2xl bg-panel px-4 py-3 text-base text-bone">
       {text}
     </p>
   );

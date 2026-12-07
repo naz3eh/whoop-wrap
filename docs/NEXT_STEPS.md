@@ -8,7 +8,8 @@ developer account, so the build stops here until you are connected.
 1. Install Node 22 or newer.
 2. Go to https://developer.whoop.com and sign in with your WHOOP account. Create a Team if asked. Create an App (new apps start on the Sandbox tier, 10 members).
 3. Set the WHOOP App name to the public site name, a contact email, and a privacy policy URL (the site serves one at `/privacy`).
-4. Scopes: `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`. Nothing else.
+4. Scopes: `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`, `read:body_measurement`. Nothing else.
+   `read:body_measurement` gives the max heart rate the heart and hardest cards measure against. Height and weight come with it; they are shown only behind the private toggle on `/wrap` (off by default) and never reach a card. If the app was registered before this scope was added, add it in the dashboard, then sign out of the site and sign in again so WHOOP asks for consent to the new scope.
 5. Redirect URIs: `http://localhost:3000/api/auth/callback` for local work, and `https://{production host}/api/auth/callback` once you know the production host. Each must match `WHOOP_REDIRECT_URI` exactly. If the dashboard rejects the localhost URI, tell me; the fallback is a Vercel preview URL.
 6. Copy the Client ID and Client Secret into `.env.local`. The secret never goes in git or in chat.
 7. Generate the cookie secret with `openssl rand -base64 32` and put it in `.env.local` as `SESSION_SECRET`.
@@ -44,6 +45,5 @@ the demo ones.
 
 ## Also needed
 
-- The thirteen reference images `design/refs/vraj-01.jpg` to `vraj-13.jpg` (and
-  `yearbeat-01.png`, `tobi-whoop-ui-01.png`) were not in the folder, so `npm run compare:cards`
-  cannot run yet. Please add them.
+- Nothing from you for `npm run compare:cards`: it no longer reads the reference images. It is
+  a side-by-side check of our own renders across the three personas.

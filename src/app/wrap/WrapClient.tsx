@@ -1,14 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BuildProgress } from "@/components/BuildProgress";
+import { BuildProgress, type BodyStatus } from "@/components/BuildProgress";
+import { BodyToggle } from "@/components/BodyToggle";
 import { StoryViewer } from "@/components/StoryViewer";
 import { ToastProvider } from "@/components/Toast";
 import { APP_NAME } from "@/config/brand";
 import { fmtInt } from "@/lib/copy/format";
-import { WrapStatsSchema, type WrapStats } from "@/lib/stats";
+import { WrapStatsSchema, type BodyMeasurement, type WrapStats } from "@/lib/stats";
 import { buildWrap, emptyProgress, type ProgressMap } from "@/lib/wrap/build";
-import { proxyPageSource, SessionExpiredError } from "@/lib/wrap/proxy-source";
+import { proxyBody, proxyPageSource, SessionExpiredError } from "@/lib/wrap/proxy-source";
 
 const STORAGE_KEY = "yw_stats";
 const NOT_DONE = { cycle: false, recovery: false, sleep: false, workout: false };
@@ -33,6 +34,9 @@ export function WrapClient({ signedIn, firstName }: { signedIn: boolean; firstNa
   const [note, setNote] = useState<string | null>(null);
   const run = useRef(0);
   const abort = useRef<AbortController | null>(null);
+  // Height and weight stay in memory for the private toggle only. They are not in the stats.
+  const [body, setBody] = useState<BodyMeasurement | null>(null);
+  const [bodyStatus, setBodyStatus] = useState<BodyStatus>("waiting");
 
   const build = useCallback(() => {
     const id = ++run.current;
@@ -43,6 +47,7 @@ export function WrapClient({ signedIn, firstName }: { signedIn: boolean; firstNa
     setProgress(emptyProgress());
     setDone(NOT_DONE);
     setNote(null);
+    setBodyStatus("waiting");
     const live = () => run.current === id;
     const fetchPage = proxyPageSource({
       signal: controller.signal,
@@ -56,6 +61,12 @@ export function WrapClient({ signedIn, firstName }: { signedIn: boolean; firstNa
         return page;
       },
       firstName,
+      fetchBody: async () => {
+        const b = await proxyBody({ signal: controller.signal });
+        if (live()) setBody(b);
+        return b;
+      },
+      onBody: (found) => live() && setBodyStatus(found ? "found" : "none"),
       asOf: new Date().toISOString(),
       onProgress: (p) => live() && setProgress((m) => ({ ...m, [p.resource]: p })),
     })
@@ -108,7 +119,7 @@ export function WrapClient({ signedIn, firstName }: { signedIn: boolean; firstNa
   if (phase.kind === "ready") {
     return (
       <ToastProvider>
-        <StoryViewer stats={phase.stats} onDisconnect={disconnect} />
+        <StoryViewer stats={phase.stats} onDisconnect={disconnect} extra={<BodyToggle initial={body} load={() => proxyBody()} />} />
       </ToastProvider>
     );
   }
@@ -116,9 +127,9 @@ export function WrapClient({ signedIn, firstName }: { signedIn: boolean; firstNa
   if (phase.kind === "expired") {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-5 px-6 text-center">
-        <h1 className="font-display text-5xl leading-none text-lime">your WHOOP session ended</h1>
-        <p className="max-w-sm text-base text-cream/85">Connect again and {APP_NAME} will read your year from the start. Nothing from last time was kept.</p>
-        <a href="/api/auth/login" className="inline-flex min-h-14 items-center justify-center rounded-full bg-lime px-6 text-lg font-bold text-ink">
+        <h1 className="font-display text-5xl leading-none text-accent">your WHOOP session ended</h1>
+        <p className="max-w-sm text-base text-bone/85">Connect again and {APP_NAME} will read your year from the start. Nothing from last time was kept.</p>
+        <a href="/api/auth/login" className="inline-flex min-h-14 items-center justify-center rounded-full bg-accent px-6 text-lg font-bold text-ink">
           Sign in with WHOOP
         </a>
       </main>
@@ -130,6 +141,7 @@ export function WrapClient({ signedIn, firstName }: { signedIn: boolean; firstNa
     <BuildProgress
       progress={progress}
       done={done}
+      body={bodyStatus}
       teaser={records > 0 ? `${fmtInt(progress.workout.records)} workouts found so far` : null}
       note={note}
       error={

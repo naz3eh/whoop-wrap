@@ -13,11 +13,14 @@ const FILES: Record<FontKey, string> = {
   M: "Inter-Medium.ttf",
   B: "Inter-Bold.ttf",
   X: "Inter-ExtraBold.ttf",
+  S: "BigShouldersDisplay-Black.ttf",
 };
 
 export interface LoadedFonts {
-  satori: { name: string; data: ArrayBuffer; weight: 500 | 700 | 800; style: "normal" }[];
+  satori: { name: string; data: ArrayBuffer; weight: 500 | 700 | 800 | 900; style: "normal" }[];
   measure: Measure;
+  /** Ink extent of the text above (top, positive) and below (bottom, positive) the baseline, in px. */
+  vbounds: (text: string, font: FontKey, size: number) => { top: number; bottom: number };
   hasGlyph: (ch: string) => boolean;
 }
 
@@ -54,9 +57,24 @@ async function load(): Promise<LoadedFonts> {
     const f = parsed[font];
     return advance(f, text, size) + tracking * size * [...text].length;
   };
+  const vbounds = (text: string, font: FontKey, size: number) => {
+    const f = parsed[font];
+    let yMax = 0;
+    let yMin = 0;
+    for (const ch of text) {
+      const g = f.charToGlyph(ch);
+      const bb = g.getBoundingBox();
+      if (bb.y2 > yMax) yMax = bb.y2;
+      if (bb.y1 < yMin) yMin = bb.y1;
+    }
+    const scale = size / f.unitsPerEm;
+    return { top: yMax * scale, bottom: -yMin * scale };
+  };
   return {
+    vbounds,
     satori: keys.map((k, i) => ({ name: FONT_FAMILY[k].family, data: ab(buffers[i]), weight: FONT_FAMILY[k].weight, style: "normal" as const })),
     measure,
+    // A first name must exist in every face that might draw it.
     hasGlyph: (ch) => keys.every((k) => parsed[k].hasChar(ch)),
   };
 }

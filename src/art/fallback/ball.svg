@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<!-- Year Wrap fallback art: ball. Black on white, halftone dots, no text. -->
+<defs>
+  <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="7.5" fill="#000"/></pattern>
+  <pattern id="dense" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="8.6" fill="#000"/></pattern>
+  <pattern id="light" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="5" fill="#000"/></pattern>
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="#fff"/>
+<g filter="url(#rough)">
+<circle cx="400" cy="560" r="230" fill="url(#dots)" stroke="#000" stroke-width="34"/>
+<path d="M 170 560 L 630 560 M 400 330 L 400 790 M 240 400 Q 400 560 240 720 M 560 400 Q 400 560 560 720" fill="none" stroke="#000" stroke-width="22"/>
+<circle cx="730" cy="330" r="150" fill="url(#light)" stroke="#000" stroke-width="30"/>
+<clipPath id="soc"><circle cx="730" cy="330" r="150"/></clipPath><g clip-path="url(#soc)"><circle cx="818" cy="209" r="42" fill="#000"/><circle cx="873" cy="376" r="42" fill="#000"/><circle cx="730" cy="480" r="42" fill="#000"/><circle cx="587" cy="376" r="42" fill="#000"/><circle cx="642" cy="209" r="42" fill="#000"/></g>
+<polygon points="730,275 782,313 762,374 698,374 678,313" fill="#000"/><path d="M 730 275 L 730 180 M 782 313 L 873 284 M 762 374 L 818 451 M 698 374 L 642 451 M 678 313 L 587 284" stroke="#000" stroke-width="18"/>
+<circle cx="730" cy="330" r="150" fill="none" stroke="#000" stroke-width="30"/>
+<g transform="rotate(-25 720 760)"><ellipse cx="720" cy="760" rx="160" ry="95" fill="#000"/><path d="M 650 760 L 790 760 M 670 740 L 670 780 M 700 740 L 700 780 M 730 740 L 730 780 M 760 740 L 760 780" stroke="#fff" stroke-width="12"/></g>
+</g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<!-- Year Wrap fallback art: energy. Black on white, halftone dots, no text. -->
+<defs>
+  <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="7.5" fill="#000"/></pattern>
+  <pattern id="dense" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="8.6" fill="#000"/></pattern>
+  <pattern id="light" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="5" fill="#000"/></pattern>
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="#fff"/>
+<g filter="url(#rough)">
+<path d="M 117.3 756.4 A 420 420 0 0 1 906.7 756.4" fill="none" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+<path d="M 201.9 787.1 A 330 330 0 0 1 822.1 787.1" fill="none" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+<path d="M 286.5 817.9 A 240 240 0 0 1 737.5 817.9" fill="none" stroke="url(#dense)" stroke-width="34" stroke-linecap="round"/>
+<path d="M 470 140 L 380 470 L 500 470 L 430 760 L 650 380 L 520 380 L 600 140 Z" fill="#000"/>
+<rect x="160" y="640" width="60" height="220" rx="10" fill="url(#dense)"/>
+<rect x="250" y="560" width="60" height="300" rx="10" fill="#000"/>
+<rect x="804" y="600" width="60" height="260" rx="10" fill="url(#dense)"/>
+<rect x="714" y="520" width="60" height="340" rx="10" fill="#000"/>
+</g>
+</svg>

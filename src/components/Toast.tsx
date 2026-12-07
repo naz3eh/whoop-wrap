@@ -17,7 +17,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={show}>
       {children}
       <div aria-live="polite" role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+24px)] z-50 flex justify-center px-4">
-        {message ? <div className="toast-in rounded-full bg-cream px-5 py-3 text-base font-bold text-ink">{message}</div> : null}
+        {message ? <div className="toast-in rounded-full bg-bone px-5 py-3 text-base font-bold text-ink">{message}</div> : null}
       </div>
     </ToastContext.Provider>
   );

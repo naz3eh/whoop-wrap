@@ -1,10 +1,11 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { isCardId, renderCard, sizeAllowed } from "@/cards/render";
-import type { CardSize } from "@/cards/sizes";
+import { isWideCard } from "@/cards/deck/meta";
+import { CardUnavailableError, isBuiltDeckCard, renderDeckImage, type CardSize } from "@/cards/deck/render";
+import type { DeckId } from "@/lib/copy/deck";
 import { demoStats, isDemoPersona } from "@/lib/demo/stats";
 import { log } from "@/lib/logger";
-import { WrapStatsSchema } from "@/lib/stats/schema";
+import { WrapStatsSchema, type WrapStats } from "@/lib/stats/schema";
 
 // Hobby plan maximum is 300 s (Vercel docs, read 2026-12-05). A card renders in well under a
 // second; 60 s leaves room for a cold start.
@@ -21,10 +22,27 @@ function bad(status: number, error: string) {
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-function parseTarget(id: string, req: NextRequest) {
+interface Target {
+  id: DeckId;
+  size: CardSize;
+}
+
+/** Every deck card exists at the story size; six of them also at the X and OG sizes. */
+function parseTarget(id: string, req: NextRequest): Target | null {
   const size = SizeSchema.safeParse(req.nextUrl.searchParams.get("size") ?? "story");
-  if (!isCardId(id) || !size.success || !sizeAllowed(id, size.data)) return null;
-  return { id, size: size.data as CardSize };
+  if (!size.success || !isBuiltDeckCard(id)) return null;
+  if (size.data !== "story" && !isWideCard(id)) return null;
+  return { id, size: size.data };
+}
+
+async function render(target: Target, stats: WrapStats, opts: { host: string; headers: Record<string, string> }) {
+  try {
+    return await renderDeckImage(target.id, stats, { ...opts, size: target.size });
+  } catch (e) {
+    // A card the person's data cannot support (the deck skips it) is a 404, not an error.
+    if (e instanceof CardUnavailableError) return bad(404, "card_unavailable");
+    throw e;
+  }
 }
 
 /** Demo cards: `?demo=steady|grinder|sparse`. Fixed data, so they cache for a long time. */
@@ -34,7 +52,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/card/[id]">)
   if (!target) return bad(404, "unknown_card");
   const persona = req.nextUrl.searchParams.get("demo");
   if (!isDemoPersona(persona)) return bad(400, "demo_required");
-  return renderCard(target.id, target.size, demoStats(persona), {
+  return render(target, demoStats(persona), {
     host: host(req),
     headers: { "Cache-Control": "public, max-age=86400, s-maxage=31536000, immutable" },
   });
@@ -58,7 +76,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/card/[id]">
   const parsed = WrapStatsSchema.safeParse(json);
   if (!parsed.success) return bad(400, "invalid_stats");
   try {
-    return await renderCard(target.id, target.size, parsed.data, { host: host(req), headers: { "Cache-Control": "no-store" } });
+    return await render(target, parsed.data, { host: host(req), headers: { "Cache-Control": "no-store" } });
   } catch {
     log({ event: "card_render_failed", endpoint: "card", status: 500 });
     return bad(500, "render_failed");

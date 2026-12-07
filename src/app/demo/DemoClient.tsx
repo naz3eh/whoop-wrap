@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BuildProgress } from "@/components/BuildProgress";
+import { BuildProgress, type BodyStatus } from "@/components/BuildProgress";
 import { StoryViewer } from "@/components/StoryViewer";
 import { ToastProvider } from "@/components/Toast";
 import { fmtInt } from "@/lib/copy/format";
-import { DEMO_AS_OF, generateSyntheticYear, type DemoPersona } from "@/lib/demo/generate";
+import { DEMO_AS_OF, generateSyntheticYear, syntheticBody, type DemoPersona } from "@/lib/demo/generate";
 import { demoPageSource } from "@/lib/demo/pageSource";
 import { isDemoPersona } from "@/lib/demo/stats";
 import type { WrapStats } from "@/lib/stats";
@@ -19,6 +19,7 @@ export function DemoClient() {
   const [progress, setProgress] = useState<ProgressMap>(emptyProgress);
   const [done, setDone] = useState(NOT_DONE);
   const [teaser, setTeaser] = useState<string | null>(null);
+  const [body, setBody] = useState<BodyStatus>("waiting");
 
   useEffect(() => {
     let live = true;
@@ -29,6 +30,8 @@ export function DemoClient() {
     buildWrap({
       fetchPage: demoPageSource(raw, { delayMs: 40 }),
       firstName: raw.firstName,
+      fetchBody: async () => syntheticBody(persona),
+      onBody: (found) => live && setBody(found ? "found" : "none"),
       asOf: DEMO_AS_OF,
       onProgress: (pr) => {
         if (!live) return;
@@ -44,5 +47,5 @@ export function DemoClient() {
     };
   }, []);
 
-  return <ToastProvider>{stats ? <StoryViewer stats={stats} /> : <BuildProgress progress={progress} done={done} teaser={teaser} />}</ToastProvider>;
+  return <ToastProvider>{stats ? <StoryViewer stats={stats} /> : <BuildProgress progress={progress} done={done} teaser={teaser} body={body} />}</ToastProvider>;
 }

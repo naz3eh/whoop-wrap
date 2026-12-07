@@ -69,7 +69,8 @@ export function balanceLines(words: string[], maxWidth: number, lineWidth: (s: s
 /** Wraps into at most maxLines, truncating the last line with an ellipsis if needed. */
 export function fitLines(measure: Measure, text: string, font: FontKey, size: number, maxWidth: number, maxLines: number, tracking = 0): string[] {
   const lw = (s: string) => width(measure, s, font, size, tracking);
-  const lines = balanceLines(text.split(/\s+/).filter(Boolean), maxWidth, lw);
+  // Plain spaces only: a no-break space keeps a number on the same line as its unit.
+  const lines = balanceLines(text.split(/ +/).filter(Boolean), maxWidth, lw);
   if (lines.length <= maxLines) return lines;
   const head = lines.slice(0, maxLines - 1);
   return [...head, truncate(measure, lines.slice(maxLines - 1).join(" "), font, size, maxWidth, tracking)];

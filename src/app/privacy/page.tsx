@@ -8,19 +8,24 @@ const SUPPORT = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-5 py-12 text-base leading-relaxed text-cream">
-      <Link href="/" className="inline-flex min-h-11 items-center text-cream/80 underline underline-offset-4">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-5 py-12 text-base leading-relaxed text-bone">
+      <Link href="/" className="inline-flex min-h-11 items-center text-bone/80 underline underline-offset-4">
         Back to {APP_NAME}
       </Link>
-      <h1 className="font-display text-5xl leading-none text-lime">privacy</h1>
+      <h1 className="font-display text-5xl leading-none text-accent">privacy</h1>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-xl font-bold">What is read</h2>
         <p>
-          When you sign in with WHOOP, you give this site permission to read five things through the official WHOOP API: recovery, cycles (day strain), sleep,
-          workouts and your basic profile. The permissions asked for are <code>read:recovery</code>, <code>read:cycles</code>, <code>read:sleep</code>,{" "}
-          <code>read:workout</code> and <code>read:profile</code>, and nothing else. From the profile only your first name is kept; the email address and last
-          name that come with it are dropped as soon as the response is read.
+          When you sign in with WHOOP, you give this site permission to read six things through the official WHOOP API: recovery, cycles (day strain), sleep,
+          workouts, your basic profile and your body measurement. The permissions asked for are <code>read:recovery</code>, <code>read:cycles</code>,{" "}
+          <code>read:sleep</code>, <code>read:workout</code>, <code>read:profile</code> and <code>read:body_measurement</code>, and nothing else. From the profile
+          only your first name is kept; the email address and last name that come with it are dropped as soon as the response is read.
+        </p>
+        <p>
+          The body measurement is your height, your weight and the max heart rate WHOOP calculated for you. The max heart rate is used to show how close your
+          hardest efforts came to it. Your weight and height never appear on a shareable card or image. A private view of them in your own browser tab is off
+          by default.
         </p>
       </section>
 
@@ -57,7 +62,7 @@ export default function PrivacyPage() {
         <p>{SUPPORT ? <>Questions or problems: <a className="underline underline-offset-2" href={`mailto:${SUPPORT}`}>{SUPPORT}</a>.</> : "A support contact has not been set for this copy of the site."}</p>
       </section>
 
-      <p className="text-sm text-cream/75">{DISCLAIMER}</p>
+      <p className="text-sm text-bone/75">{DISCLAIMER}</p>
     </main>
   );
 }

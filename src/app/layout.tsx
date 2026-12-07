@@ -12,16 +12,16 @@ const inter = localFont({
   display: "swap",
 });
 
-const bricolage = localFont({
-  src: [{ path: "../assets/fonts/web/BricolageCond-ExtraBold.woff2", weight: "800", style: "normal" }],
-  variable: "--font-bricolage",
+const shoulders = localFont({
+  src: [{ path: "../assets/fonts/web/BigShouldersDisplay-Black.woff2", weight: "900", style: "normal" }],
+  variable: "--font-shoulders",
   display: "swap",
 });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-const DESCRIPTION = "Your year of sleep, strain and recovery as eleven shareable story cards.";
+const DESCRIPTION = "Your year of training, sleep and recovery from WHOOP, as shareable story cards.";
 // The default share image is the demo summary card (synthetic data only).
-const OG_IMAGE = { url: "/api/card/summary?demo=steady&size=og", width: 1200, height: 630, alt: `${APP_NAME}: the year in six numbers (demo data)` };
+const OG_IMAGE = { url: "/api/card/summary?demo=steady&size=og", width: 1200, height: 630, alt: `${APP_NAME}: a summary card with a recovery mosaic and six metrics (demo data)` };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -33,13 +33,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#121212",
+  themeColor: "#201c62",
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${bricolage.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${shoulders.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

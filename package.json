@@ -15,7 +15,11 @@
     "compare:cards": "tsx scripts/compare-cards.ts",
     "ux:capture": "PLAYWRIGHT_BROWSERS_PATH=0 tsx scripts/ux-capture.ts",
     "fake-whoop": "tsx scripts/fake-whoop.ts",
-    "e2e:fake": "PLAYWRIGHT_BROWSERS_PATH=0 tsx scripts/live-flow.ts"
+    "e2e:fake": "PLAYWRIGHT_BROWSERS_PATH=0 tsx scripts/live-flow.ts",
+    "art:fallback": "tsx scripts/art-fallback.ts",
+    "art:report": "tsx scripts/art-report.ts",
+    "verify:layout": "tsx scripts/verify-layout.tsx",
+    "render:training": "tsx scripts/render-training.ts"
   },
   "dependencies": {
     "fflate": "^0.8.3",
@@ -26,6 +30,7 @@
     "p-queue": "^10.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -38,7 +43,6 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "lighthouse": "^13.7.0",
-    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",

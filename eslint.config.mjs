@@ -13,7 +13,7 @@ const eslintConfig = defineConfig([
   },
   {
     // Command-line scripts print their own progress.
-    files: ["scripts/**/*.ts", "scripts/**/*.mjs"],
+    files: ["scripts/**/*.ts", "scripts/**/*.tsx", "scripts/**/*.mjs"],
     rules: { "no-console": "off" },
   },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "fonts/**", "renders/**", "design/**"]),

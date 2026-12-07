@@ -13,7 +13,7 @@ These steps are done by hand, by the owner of the WHOOP developer account.
 1. Install Node 22 or newer.
 2. Go to https://developer.whoop.com and sign in with your WHOOP account. Create a Team if asked. Create an App (new apps start on the Sandbox tier, 10 members).
 3. Set the WHOOP App name to the public site name, a contact email, and a privacy policy URL (the site serves one at `/privacy`).
-4. Scopes: `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`. Nothing else.
+4. Scopes: `read:recovery`, `read:cycles`, `read:sleep`, `read:workout`, `read:profile`, `read:body_measurement`. Nothing else.
 5. Redirect URIs: `http://localhost:3000/api/auth/callback` for local work (if the dashboard rejects it, use a Vercel preview URL instead), and `https://{production host}/api/auth/callback` once you know the production host. Each must match `WHOOP_REDIRECT_URI` exactly.
 6. Copy the Client ID and Client Secret into `.env.local`. The secret never goes in git or in chat.
 7. Generate the cookie secret with `openssl rand -base64 32` and put it in `.env.local` as `SESSION_SECRET`.
@@ -52,12 +52,15 @@ Without the OAuth variables the site still runs, with sign-in turned off and the
 | `npm run lint` | ESLint (`no-console` is an error in `src`) |
 | `npm test` | vitest unit tests |
 | `npm run fonts:build` | Rebuilds the static font instances and the web subsets in `src/assets/fonts/` |
-| `npm run render:cards` | Renders every story, X and OG card for the three demo personas into `renders/` |
-| `npm run compare:cards` | Side-by-side sheets of our cards and the reference images in `design/refs/` |
-| `npm run verify:renders` | Checks sizes, margins and ground colour of the rendered cards |
+| `npm run render:cards` | Renders each demo persona's deck (story size) and its X and OG cards into `renders/`, through the real card route |
+| `npm run verify:renders` | Checks the size, edge strips and ground colour of every rendered card |
+| `npm run verify:layout` | Checks every deck card, in every layout it can get and at the X and OG sizes: spacing, margins, art clear of text and chart marks, dead space, repeated numbers |
+| `npm run compare:cards` | Writes side-by-side sheets of each card across the three personas into `renders/compare/`, and fails on any reference-kit colour or banned phrase |
+| `npm run render:training` | Renders each persona's deck from a running dev server into `renders/training/` |
+| `npm run art:fallback` / `npm run art:report` | Rasterises the fallback illustrations; lists which art is real and which is fallback |
 | `npm run fake-whoop` | Local fake WHOOP OAuth and API server on port 4100 |
 | `npm run e2e:fake` | Signs in against the fake server in headless Chromium and runs the whole flow |
-| `npm run ux:capture` | Site screenshots at 390x844 and 1440x900 into `renders/site/` |
+| `npm run ux:capture` | Site screenshots at 390x844 into `renders/site/` (landing, card 01, the middle card and the end screen per persona, both error states); fails on retired copy or a wrong card |
 
 ## Trying the whole flow without WHOOP credentials
 
@@ -69,6 +72,20 @@ Without the OAuth variables the site still runs, with sign-in turned off and the
 3. `npm run dev`, open http://localhost:3000 and press Sign in with WHOOP, or run `npm run e2e:fake`.
 
 Remove the two override variables before using real credentials.
+
+## Training totals: an assumption
+
+WHOOP logs some activities that are not exercise. Training totals, the favourite activity and
+every training card leave these out: meditation, sauna, ice bath, massage therapy, percussive
+massage, air compression, watching sports, gaming, cooking, cleaning, yard work, manual labor,
+high stress work, dedicated parenting, stroller walking, babywearing, toddlerwearing, coaching,
+public speaking, stage performance, musical performance, caddying, commuting, the generic
+"activity", and the four operations activities (tactical, medical, flying, water). The list is in
+`src/art/categories.ts`. The hardest-session card still considers every scored workout.
+
+The public API has no exercise names, sets, reps or weights for Strength Trainer sessions. The
+lifting card reports time and effort in strength sessions (count, hours, strain, heart-rate zones),
+never weight lifted.
 
 ## Function duration
 

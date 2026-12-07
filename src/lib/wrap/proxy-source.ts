@@ -1,4 +1,5 @@
 import type { PageFetcher } from "@/lib/whoop/paginate";
+import type { BodyMeasurement } from "@/lib/stats/training";
 import type { Page, Resource } from "@/lib/whoop/schemas";
 
 // The browser side of the live fetch: one page at a time through /api/whoop/[resource].
@@ -27,6 +28,24 @@ export interface ProxyHooks {
 export class AbortedError extends Error {
   constructor() {
     super("aborted");
+  }
+}
+
+/**
+ * Reads the body measurement through /api/whoop/body. Never throws: a missing record, a failed
+ * request or an abort all give null, and the wrap carries on without the body-backed lines.
+ */
+export async function proxyBody(hooks: Pick<ProxyHooks, "fetch" | "signal"> = {}): Promise<BodyMeasurement | null> {
+  const doFetch = hooks.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  try {
+    const res = await doFetch("/api/whoop/body", { cache: "no-store", credentials: "same-origin", signal: hooks.signal });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { body?: unknown };
+    const b = json.body as Partial<BodyMeasurement> | null | undefined;
+    if (!b || typeof b.maxHeartRate !== "number" || typeof b.heightMeter !== "number" || typeof b.weightKilogram !== "number") return null;
+    return { heightMeter: b.heightMeter, weightKilogram: b.weightKilogram, maxHeartRate: b.maxHeartRate };
+  } catch {
+    return null;
   }
 }
 

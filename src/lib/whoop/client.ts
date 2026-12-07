@@ -1,10 +1,11 @@
 import { resolveBases, type OAuthConfig } from "@/lib/env";
 import { wrapWindow } from "@/lib/stats/time";
 import { queuedFetch, type QueueDeps } from "./queue";
-import { pageSchema, ProfileSchema, type Page, type Resource } from "./schemas";
+import type { BodyMeasurement } from "@/lib/stats/training";
+import { BodySchema, pageSchema, ProfileSchema, type Page, type Resource } from "./schemas";
 import { z } from "zod";
 
-export const SCOPES = ["read:recovery", "read:cycles", "read:sleep", "read:workout", "read:profile"] as const;
+export const SCOPES = ["read:recovery", "read:cycles", "read:sleep", "read:workout", "read:profile", "read:body_measurement"] as const;
 export const PAGE_LIMIT = 25;
 
 export const RESOURCE_PATHS: Record<Resource, string> = {
@@ -81,6 +82,25 @@ export async function getProfile(token: string, deps?: Partial<QueueDeps>): Prom
   const parsed = ProfileSchema.safeParse(await json(res));
   if (!parsed.success) throw new WhoopError("invalid", res.status);
   return parsed.data.first_name;
+}
+
+export const BODY_PATH = "/v2/user/measurement/body";
+
+/**
+ * The one body-measurement record, or null when WHOOP has none (404). Other failures throw, and
+ * the caller carries on without it.
+ */
+export async function getBody(token: string, deps?: Partial<QueueDeps>): Promise<BodyMeasurement | null> {
+  const { apiBase } = resolveBases();
+  const res = await queuedFetch("body", `${apiBase}${BODY_PATH}`, { headers: bearer(token) }, deps);
+  if (res.status === 404) {
+    await res.arrayBuffer().catch(() => undefined);
+    return null;
+  }
+  check(res);
+  const parsed = BodySchema.safeParse(await json(res));
+  if (!parsed.success) throw new WhoopError("invalid", res.status);
+  return parsed.data;
 }
 
 /** The collection URL. start and limit are always set here; the browser never chooses them. */

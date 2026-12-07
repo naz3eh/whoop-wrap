@@ -249,3 +249,108 @@
   little (7.6 to 7.9 hours); the axis starts at zero and is not cut to exaggerate it. The streak
   card shows up to 34 thin bars where vraj-06 shows ten labelled ones, because a green streak can
   be much longer than a 10k streak. `verify:renders`: 69 of 69 pass after the changes.
+
+## 2026-12-07: training-first deck, retirement of the old cards, UI and UX gate
+
+- Data fixes, each with a test: zones now count the same workouts as every other training card
+  (`training.zones`, counted workouts only; the old `zones` stat also counted sauna and
+  meditation, which made 433 against 369 for grinder); highlighted bars mark the week the text
+  names (distance: the longest session's week; week: the busiest week); shown differences are
+  computed from the rounded numbers on the card (sleep need gap, HRV and resting heart rate
+  change, the load card's cardio hours against the lifting hero). A cross-card test in
+  `src/lib/copy/consistency.test.ts` checks counts, hours, highlights, differences and
+  repeated stats on neighbouring cards for all three personas.
+- `verify:layout` now also fails when art covers any chart mark, when more than 30 percent of
+  the content area under the headline is dead space, and checks the X and OG sizes.
+- The old cards (heatmap, strain, sports, streaks, compare, persona, closing) and their copy,
+  renderer and tests are gone; their stats stay. Story, X and OG all come from the deck. X and
+  OG exist for favourite, hardest, distance, recovery, sleep and summary, in a wide layout.
+- Viewer, end screen, zip and file names read the person's own deck (sparse: 12 cards, 5 wide).
+- `/wrap` has a private height and weight toggle, off by default, held in memory only.
+- Site re-theme: night `#201c62`, iron panels, bone text, gold accent and focus rings, Big
+  Shoulders for display. The lime accent and the reference kit's ink and cream are gone.
+
+### Gate results (production build, `next start`)
+
+Lighthouse 13, mobile emulation:
+
+| Page | Performance | Accessibility | Best Practices | CLS | LCP |
+|---|---|---|---|---|---|
+| `/` | 99 | 100 | 100 | 0 | 2.2 s |
+| `/demo` | 100 | 100 | 100 | 0.007 | 1.3 s |
+
+`npm run ux:capture` wrote 32 screenshots into `renders/site/` (landing, progress, three viewer
+cards and the end screen for each persona, the denied-access state and a card that fails to
+load, at 390x844 and 1440x900). No control under 44 x 44 px, the progress bars match each
+persona's deck, and the only console errors are the deliberate 500s of the failed-card test.
+
+Self-critique, the three weakest things found in the screenshots, and what changed:
+
+1. The end screen's secondary buttons and caption box were the same colour as its panel, so
+   "Share summary", "Replay" and the caption field had no visible edge. The end screen now sits
+   on plum, and the controls on iron.
+2. At 1440x900 the denied-access notice pushed "See a demo" below the fold. The desktop
+   headline is smaller, so the whole landing fits with the notice.
+3. The progress screen did not show the body-measurement request at all, and its skeleton card
+   was small. It now has a fifth row ("1 record, done" or "none on file, done") and a larger
+   skeleton on desktop.
+
+Also found on the way: the image optimiser served cached copies of the retired landing cards
+until `.next/cache/images` was cleared, and `next start` refuses the fake-server overrides in
+`.env.local` by design, so the gate ran with those two variables blanked for the process only.
+
+## 2026-12-07, last fix round
+
+- Vitals: the demo generator drew every persona's SpO2 and skin temperature around the same
+  fixed centre (95 to 98 percent, 33.2 C), so steady and grinder printed the same averages. The
+  stats read the right fields. Each persona now has its own centre, and
+  `consistency.test.ts` fails if two personas with a vitals card print the same values.
+- Repeats: the say-once rule compared digits, so "67 ms average HRV" was dropped from steady's
+  summary for sharing digits with "67%". It now compares stats, a number with its unit
+  (`statTokens`, `sameStat`); a bare number still clashes with any unit. The summary grid is
+  back to six stats, with a test.
+- Proportion strips (favourite, load, nights) are 24 px everywhere (`STRIP_H`) and are left out
+  of the grow rule. Their height comes from a dry run of the chart; ledger rows spread into the
+  freed height. `verify:layout` fails on a strip segment taller than 24 px.
+- Strip labels: a label that does not fit its segment goes to the nearest free spot on a lower
+  row with a leader line, keeping clear of other labels and leaders; a row set out of segment
+  order is packed again so leaders never cross. A label is never dropped (the chart throws).
+- hrv: the chart takes 560 px in the poster, so the heart art is about half its old height.
+- heart: a single stat under the dial sits centred.
+- sleepneed: step labels end at their own bar's right edge; the step connectors and the "what
+  you slept" line break around any label they would cross.
+- recovery: cells grow up to four times their width, so the grid fills the space above the
+  stats.
+
+## 2026-12-07, final round
+
+- The site and the renderer: the source already drew the 17-card deck on /, /demo and /wrap.
+  The eleven-card site came from stale build output: `.next/dev` still held dev-server chunks
+  from 2026-12-05 with the old landing copy and viewer, and a dev server started on that cache
+  can serve them. `.next` was deleted and the site rebuilt from source.
+- Why the old site said 206 workouts and 18.7 strain while the cards say 249 sessions and 17.4:
+  the committed generator made 207 raw workouts for steady (206 inside the window), before this
+  pass added strength trainer, functional fitness, meditation and sauna sessions. The current
+  generator makes 260; the training cards leave out meditation and sauna, so 249. And 18.7 was a
+  different stat: the highest whole-day strain (friday, mar 6), not the hardest single session
+  (17.4, cycling on jul 13).
+- The old stats are gone: `workouts`, `zones`, `persona`, `comparisons` and `summary` in
+  `computeWrap` and the schema, `src/config/persona.ts` and `src/config/comparisons.ts`, and
+  their tests. `site-parity.test.ts` runs each persona through the site's own pipeline (paged
+  reads, then `buildWrap`) and checks that the stats, the deck, every card's text and the
+  caption equal the renderer's. The caption draft is the summary card's headline, so it uses
+  the same numbers; it is checked against every banned list.
+- Viewer: the arrow keys had two listeners (the window and the viewer), so with focus inside the
+  viewer one key press moved two cards. One listener now. The paused state is a pill in the
+  controls row, under the card.
+- Charts stay inside the side margins: the bleed layout's chart (week, recovery, vitals) no
+  longer runs edge to edge, the vitals svg is drawn between the margins, and `verify:layout`
+  fails on any chart mark outside them. Month letters sit at the first column of their month,
+  so J and F no longer crowd and D is not dropped.
+- sleep at X and OG: one bar per week, each at most 70 percent of its slot, so the weeks stay
+  apart.
+- vitals: the scale fits the year's own range (at least 0.6 points of SpO2 or 0.3 C), so the line
+  fills the chart and the band under the legend closes; the art is unchanged.
+- `npm run ux:capture` now takes the 390x844 set: landing, card 01, the middle card and the end
+  screen for each persona, the sign-in error and the card-load error. It fails on retired copy,
+  a wrong card count, the wrong middle card, a paused pill on the card or a small target.

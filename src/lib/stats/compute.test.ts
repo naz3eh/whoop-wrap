@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cycle, dailyYear, emptyYear, recovery, sleep, workout } from "@/test/fixtures";
 import { generateSyntheticYear, DEMO_AS_OF, DEMO_PERSONAS } from "@/lib/demo/generate";
-import { computeWrap, cycleDay, longestRun, pickPersona, scorePersona, sportDisplayName } from "./compute";
+import { computeWrap, cycleDay, longestRun, sportDisplayName } from "./compute";
 import { WrapStatsSchema } from "./schema";
 
 const AS_OF = "2026-12-05T18:00:00.000Z";
@@ -40,7 +40,7 @@ describe("day model", () => {
     const s = run(y);
     expect(s.recovery.days).toEqual([{ date: "2026-05-02", score: 80, band: "green" }]);
     expect(s.sleep.totalHours).toBe(8);
-    expect(s.workouts.byMonth[4]).toBe(1);
+    expect(s.training.totals.sessions).toBe(1);
     expect(s.strain.peak?.workoutCount).toBe(1);
   });
 });
@@ -102,7 +102,7 @@ describe("hygiene", () => {
     expect(s.strain.scoredDays).toBe(0);
     expect(s.recovery.scoredDays).toBe(0);
     expect(s.sleep.nights).toBe(0);
-    expect(s.workouts.count).toBe(0);
+    expect(s.training.totals.sessions).toBe(0);
   });
 
   it("skips calibrating recoveries", () => {
@@ -137,14 +137,12 @@ describe("hygiene", () => {
     expect(text).not.toMatch(/NaN|Infinity/);
     expect(s.recovery.avg).toBeNull();
     expect(s.hrv.changePercent).toBeNull();
-    expect(s.persona.id).toBe("fresh-start");
     expect(s.meta.lowData).toBe(true);
   });
 
-  it("uses the fresh start persona under 30 scored recovery days", () => {
+  it("marks a year with under 30 scored recovery days as low data", () => {
     const y = dailyYear({ from: "2026-04-01", days: 29, recovery: () => 95, asleep: () => 480 });
     const s = run(y);
-    expect(s.persona.id).toBe("fresh-start");
     expect(s.meta.lowData).toBe(true);
   });
 });
@@ -164,30 +162,6 @@ describe("hrv change", () => {
   it("is null with one reading", () => {
     const y = dailyYear({ from: "2026-01-01", days: 1, recovery: () => 60 });
     expect(run(y).hrv.changePercent).toBeNull();
-  });
-});
-
-describe("persona", () => {
-  const base = { avgRecovery: 55, greenShare: 0.3, avgDayStrain: 10, avgSleepConsistency: 60, medianOnsetHoursAfterNoon: 11, weekendWorkoutShare: 0.28, hrvChangePercent: 0 };
-  it.each([
-    ["recovery-machine", { avgRecovery: 82, greenShare: 0.8 }],
-    ["grinder", { avgDayStrain: 17, avgRecovery: 45 }],
-    ["metronome", { avgSleepConsistency: 92 }],
-    ["night-owl", { medianOnsetHoursAfterNoon: 14 }],
-    ["weekend-warrior", { weekendWorkoutShare: 0.7 }],
-    ["comeback-kid", { hrvChangePercent: 30 }],
-  ] as const)("%s wins with its inputs", (id, patch) => {
-    expect(pickPersona(scorePersona({ ...base, ...patch }), 200)).toBe(id);
-  });
-  it("breaks ties toward the earlier type", () => {
-    expect(pickPersona(scorePersona({ ...base, avgSleepConsistency: 95, medianOnsetHoursAfterNoon: 15 }), 200)).toBe("metronome");
-  });
-  it("damps the grinder when recovery holds up", () => {
-    const s = scorePersona({ ...base, avgDayStrain: 16, avgRecovery: 70 });
-    expect(s.grinder).toBeCloseTo(0.6);
-  });
-  it("falls back to the fresh start", () => {
-    expect(pickPersona(scorePersona(base), 29)).toBe("fresh-start");
   });
 });
 
@@ -228,5 +202,23 @@ describe("demo personas", () => {
     const s = computeWrap(generateSyntheticYear({ persona: "steady", asOf: DEMO_AS_OF }), { asOf: DEMO_AS_OF, year: 2026 });
     expect(s.streaks.green.length).toBeGreaterThanOrEqual(30);
     expect(s.meta.monthStatus[11]).toBe("partial");
+  });
+});
+
+describe("sleep bands", () => {
+  it("records one onset and wake per scored main sleep, as local minutes", async () => {
+    const { demoStats } = await import("@/lib/demo/stats");
+    for (const p of ["steady", "grinder", "sparse"] as const) {
+      const s = demoStats(p);
+      expect(s.sleep.bands.length).toBeGreaterThan(0);
+      expect(s.sleep.bands.length).toBeLessThanOrEqual(s.sleep.nights);
+      for (const b of s.sleep.bands) {
+        expect(b.onset).toBeGreaterThanOrEqual(0);
+        expect(b.onset).toBeLessThan(1440);
+        expect(b.wake).toBeGreaterThanOrEqual(0);
+        expect(b.wake).toBeLessThan(1440);
+        expect(b.date >= s.meta.windowStart && b.date <= s.meta.windowEnd).toBe(true);
+      }
+    }
   });
 });

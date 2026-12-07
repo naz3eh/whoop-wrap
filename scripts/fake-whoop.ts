@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { DEMO_PERSONAS, generateSyntheticYear, type DemoPersona } from "../src/lib/demo/generate";
+import { DEMO_PERSONAS, generateSyntheticYear, syntheticBody, type DemoPersona } from "../src/lib/demo/generate";
 
 // A local stand-in for WHOOP's OAuth and v2 API, serving the synthetic generator's data, so the
 // sign-in, fetch and viewer flow runs without real credentials. Point the app at it with
@@ -14,7 +14,7 @@ const personaEnv = process.env.FAKE_PERSONA ?? "steady";
 const PERSONA: DemoPersona = (DEMO_PERSONAS as readonly string[]).includes(personaEnv) ? (personaEnv as DemoPersona) : "steady";
 const EVERY_429 = Number(process.env.FAKE_429_EVERY ?? 0);
 const EXPIRES_IN = Number(process.env.FAKE_EXPIRES_IN ?? 3600);
-const SCOPES = new Set(["read:recovery", "read:cycles", "read:sleep", "read:workout", "read:profile"]);
+const SCOPES = new Set(["read:recovery", "read:cycles", "read:sleep", "read:workout", "read:profile", "read:body_measurement"]);
 
 const year = generateSyntheticYear({ persona: PERSONA, asOf: new Date().toISOString() });
 const cycleStart = new Map(year.cycle.map((c) => [c.id, c.start]));
@@ -113,6 +113,12 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && path === "/developer/v2/user/profile/basic") {
     // Same shape as WHOOP's example; the app must keep only first_name.
     return send(res, 200, { user_id: 10001, email: "fake.person@example.invalid", first_name: year.firstName ?? "Sam", last_name: "Example" }, headers);
+  }
+  if (req.method === "GET" && path === "/developer/v2/user/measurement/body") {
+    // The sparse persona has no body record, which tests the 404 path.
+    const b = syntheticBody(PERSONA);
+    if (!b) return send(res, 404, { error: "not_found" }, headers);
+    return send(res, 200, { height_meter: b.heightMeter, weight_kilogram: b.weightKilogram, max_heart_rate: b.maxHeartRate }, headers);
   }
   if (req.method === "DELETE" && path === "/developer/v2/user/access") {
     tokens.delete(token);

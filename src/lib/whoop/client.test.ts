@@ -4,16 +4,16 @@ import { authorizeUrl, pageUrl, SCOPES } from "./client";
 const cfg = { clientId: "cid", clientSecret: "secret", redirectUri: "http://localhost:3000/api/auth/callback", sessionSecret: "x".repeat(32) };
 
 describe("whoop client urls", () => {
-  it("asks for exactly the five read scopes and never offline", () => {
+  it("asks for exactly the six read scopes and never offline", () => {
     const u = new URL(authorizeUrl(cfg, "Ab3dEf9h"));
     expect(u.origin + u.pathname).toBe("https://api.prod.whoop.com/oauth/oauth2/auth");
-    expect(u.searchParams.get("scope")).toBe("read:recovery read:cycles read:sleep read:workout read:profile");
+    expect(u.searchParams.get("scope")).toBe("read:recovery read:cycles read:sleep read:workout read:profile read:body_measurement");
     expect(u.searchParams.get("scope")).not.toContain("offline");
     expect(u.searchParams.get("response_type")).toBe("code");
     expect(u.searchParams.get("state")).toBe("Ab3dEf9h");
     expect(u.searchParams.get("redirect_uri")).toBe(cfg.redirectUri);
     expect(u.searchParams.has("client_secret")).toBe(false);
-    expect(SCOPES).toHaveLength(5);
+    expect(SCOPES).toHaveLength(6);
   });
 
   it("sets limit 25 and the window start on every page, on v2 paths only", () => {

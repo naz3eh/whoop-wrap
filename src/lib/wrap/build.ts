@@ -1,4 +1,4 @@
-import { computeWrap, wrapWindow, type WrapStats } from "@/lib/stats";
+import { computeWrap, wrapWindow, type BodyMeasurement, type WrapStats } from "@/lib/stats";
 import { paginate, type PageFetcher, type PageProgress } from "@/lib/whoop/paginate";
 import { RESOURCES, type RawWhoopYear, type Resource } from "@/lib/whoop/schemas";
 
@@ -17,11 +17,20 @@ export async function buildWrap(opts: {
   firstName: string | null;
   asOf: string;
   onProgress?: (p: PageProgress) => void;
+  /** Reads the single body-measurement record. Any failure counts as no record. */
+  fetchBody?: () => Promise<BodyMeasurement | null>;
+  /** Called once the body request settles, with whether WHOOP had a record. */
+  onBody?: (found: boolean) => void;
 }): Promise<WrapStats> {
   const { year } = wrapWindow(opts.asOf);
+  const bodyRequest = (opts.fetchBody ? opts.fetchBody().catch(() => null) : Promise.resolve(null)).then((b) => {
+    opts.onBody?.(b !== null);
+    return b;
+  });
   const [cycle, recovery, sleep, workout] = await Promise.all(
     RESOURCES.map((r) => paginate(r, opts.fetchPage, (p) => opts.onProgress?.(p))),
   );
+  const body = await bodyRequest;
   const raw = { firstName: opts.firstName, cycle, recovery, sleep, workout } as RawWhoopYear;
-  return computeWrap(raw, { asOf: opts.asOf, year });
+  return computeWrap(raw, { asOf: opts.asOf, year, body });
 }

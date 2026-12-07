@@ -13,9 +13,9 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const VARIANTS = {
-  primary: "bg-lime text-ink hover:bg-[#d4f85c] active:bg-[#b3dd2c]",
-  secondary: "bg-[#262626] text-cream hover:bg-[#333] active:bg-[#1c1c1c]",
-  ghost: "bg-transparent text-cream underline-offset-4 hover:underline",
+  primary: "bg-accent text-ink hover:bg-accent-hi active:bg-accent-lo",
+  secondary: "bg-panel text-bone hover:bg-panel-hi active:bg-night",
+  ghost: "bg-transparent text-bone underline-offset-4 hover:underline",
 };
 
 /** A button with pressed, busy and done states. Tap targets are at least 44 by 44 px. */

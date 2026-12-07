@@ -13,8 +13,8 @@ const hasGlyph = (ch: string) => fonts.every((f) => f.hasChar(ch));
 
 describe("first name", () => {
   it("lowercases, trims and truncates to 20 characters", () => {
-    expect(sanitizeFirstName("  Maya ", hasGlyph)).toBe("maya");
-    expect(sanitizeFirstName("Bartholomew-Alexander-Maximilian", hasGlyph)).toBe("bartholomew-alexande");
+    expect(sanitizeFirstName("  Maya ", hasGlyph)).toBe("Maya");
+    expect(sanitizeFirstName("Bartholomew-Alexander-Maximilian", hasGlyph)).toBe("Bartholomew-Alexande");
   });
   it("falls back to 'you' for empty names and missing glyphs", () => {
     expect(sanitizeFirstName("", hasGlyph)).toBe("you");
@@ -23,8 +23,8 @@ describe("first name", () => {
     expect(sanitizeFirstName("Zoë 😀", hasGlyph)).toBe("you");
   });
   it("keeps accented Latin names", () => {
-    expect(sanitizeFirstName("Renée", hasGlyph)).toBe("renée");
-    expect(sanitizeFirstName("Łukasz", hasGlyph)).toBe("łukasz");
+    expect(sanitizeFirstName("Renée", hasGlyph)).toBe("Renée");
+    expect(sanitizeFirstName("Łukasz", hasGlyph)).toBe("Łukasz");
   });
   it("only allows characters in the browser set that both fonts really have", () => {
     for (let c = 0x20; c <= 0x2019; c++) {

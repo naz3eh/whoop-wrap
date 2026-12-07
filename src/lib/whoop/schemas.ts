@@ -119,6 +119,11 @@ export type Workout = z.infer<typeof WorkoutSchema>;
 // Only first_name is read. The email and last name are never parsed or kept.
 export const ProfileSchema = z.looseObject({ first_name: z.string() }).transform((p) => ({ first_name: p.first_name }));
 
+/** UserBodyMeasurement, renamed to the site's camelCase shape. */
+export const BodySchema = z
+  .looseObject({ height_meter: z.number().positive(), weight_kilogram: z.number().positive(), max_heart_rate: z.number().int().positive() })
+  .transform((b) => ({ heightMeter: b.height_meter, weightKilogram: b.weight_kilogram, maxHeartRate: b.max_heart_rate }));
+
 export const RESOURCES = ["cycle", "recovery", "sleep", "workout"] as const;
 export type Resource = (typeof RESOURCES)[number];
 export const ResourceSchema = z.enum(RESOURCES);

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<!-- Year Wrap fallback art: pulse. Black on white, halftone dots, no text. -->
+<defs>
+  <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="7.5" fill="#000"/></pattern>
+  <pattern id="dense" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="8.6" fill="#000"/></pattern>
+  <pattern id="light" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="5" fill="#000"/></pattern>
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="#fff"/>
+<g filter="url(#rough)">
+<path d="M 512 790.0 C 137.0 535.0 167.0 235.0 347.0 235.0 C 452.0 235.0 512 310.0 512 385.0 C 512 310.0 572.0 235.0 677.0 235.0 C 857.0 235.0 887.0 535.0 512 790.0 Z" fill="url(#dense)" stroke="#000" stroke-width="30"/>
+<path d="M 110 540 L 330 540 L 390 400 L 470 700 L 560 300 L 630 600 L 680 540 L 914 540" fill="none" stroke="#000" stroke-width="44" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

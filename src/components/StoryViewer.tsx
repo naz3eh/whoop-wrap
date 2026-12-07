@@ -1,11 +1,11 @@
 "use client";
 
 import { Download, LogOut, Pause, Play, RotateCcw, Share2, Archive, Copy, ExternalLink } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { buildCopy, CARD_IDS, type CardId } from "@/lib/copy/build";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { groundHex } from "@/cards/deck/meta";
+import { DECK_COPY, type DeckId } from "@/lib/copy/deck";
 import type { WrapStats } from "@/lib/stats";
-import { captionDraft, cardFileName, downloadBlob, fetchCard, shareBlob, xIntentUrl, zipAllCards, zipFileName } from "@/lib/wrap/cards-client";
-import { CARD_PALETTES } from "@/cards/tokens";
+import { captionDraft, cardFileName, deckIds, downloadBlob, fetchCard, shareBlob, wideIds, xIntentUrl, zipAllCards, zipFileName } from "@/lib/wrap/cards-client";
 import { Button, type ButtonState } from "./Button";
 import { useToast } from "./Toast";
 import { useCardImages } from "./useCardImages";
@@ -19,10 +19,16 @@ interface Props {
   stats: WrapStats;
   /** Shown on /wrap only. */
   onDisconnect?: () => Promise<void>;
+  /** A private control under the viewer (the body-measurement toggle on /wrap). */
+  extra?: React.ReactNode;
 }
 
-export function StoryViewer({ stats, onDisconnect }: Props) {
-  const copy = useMemo(() => buildCopy(stats), [stats]);
+export function StoryViewer({ stats, onDisconnect, extra }: Props) {
+  // The person's own deck: cards their data cannot support are not in it, so the numbering and
+  // the progress bars always match what is shown.
+  const ids = useMemo(() => deckIds(stats), [stats]);
+  const copy = useMemo(() => Object.fromEntries(ids.map((cid) => [cid, DECK_COPY[cid](stats)])) as Record<DeckId, ReturnType<(typeof DECK_COPY)[DeckId]>>, [ids, stats]);
+  const xCount = useMemo(() => wideIds(stats).length, [stats]);
   const [index, setIndex] = useState(0);
   const [ended, setEnded] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
@@ -32,7 +38,7 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
   const reduced = usePrefersReducedMotion();
   const { images, retry } = useCardImages(stats, index);
   const toast = useToast();
-  const id = CARD_IDS[index];
+  const id = ids[index];
   const current = images[id];
   const ready = current?.status === "ready";
   const paused = userPaused || held || hidden;
@@ -43,13 +49,13 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
       setIndex(0);
       return;
     }
-    if (i >= CARD_IDS.length) {
+    if (i >= ids.length) {
       setEnded(true);
       return;
     }
     setEnded(false);
     setIndex(i);
-  }, []);
+  }, [ids.length]);
 
   // Auto-advance every 6 seconds while the card is loaded and nothing pauses it.
   // prefers-reduced-motion turns auto-advance off.
@@ -90,19 +96,20 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
   }, []);
 
   const onKey = useCallback(
-    (e: KeyboardEvent | globalThis.KeyboardEvent) => {
+    (e: globalThis.KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && ["TEXTAREA", "INPUT"].includes(target.tagName)) return;
       if (e.key === "ArrowRight") {
         e.preventDefault();
-        go(ended ? CARD_IDS.length : index + 1);
+        go(ended ? ids.length : index + 1);
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        go(ended ? CARD_IDS.length - 1 : index - 1);
+        go(ended ? ids.length - 1 : index - 1);
       }
     },
-    [ended, index, go],
+    [ended, index, go, ids.length],
   );
+  // One listener, on the window: a second one on the viewer would move two cards per key press.
   useEffect(() => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -157,14 +164,14 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
   };
 
   const blobFor = useCallback(
-    async (cid: CardId) => {
+    async (cid: DeckId) => {
       const img = images[cid];
       return img?.status === "ready" ? img.blob : fetchCard(cid, "story", stats);
     },
     [images, stats],
   );
 
-  const download = async (cid: CardId) => {
+  const download = async (cid: DeckId) => {
     setDl("busy");
     try {
       downloadBlob(await blobFor(cid), cardFileName(stats, cid, "story"));
@@ -176,12 +183,12 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
     }
   };
 
-  const share = async (cid: CardId) => {
+  const share = async (cid: DeckId) => {
     setSh("busy");
     try {
       const blob = await blobFor(cid);
       const name = cardFileName(stats, cid, "story");
-      const result = await shareBlob(blob, name, copy[cid].head);
+      const result = await shareBlob(blob, name, copy[cid].alt);
       if (result === "unsupported") {
         downloadBlob(blob, name);
         toast("Sharing isn't available here, so the image was saved instead");
@@ -209,7 +216,7 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
         (done, total) => setZipLabel(`${done} of ${total}`),
       );
       downloadBlob(blob, zipFileName(stats));
-      toast("Saved all 17 cards");
+      toast(`Saved all ${ids.length + xCount} images`);
       flash(setZip);
     } catch {
       setZip("idle");
@@ -233,14 +240,14 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
     }
   };
 
-  const ground = CARD_PALETTES[id].bg;
+  const ground = groundHex(id);
 
   return (
-    <main className="flex h-dvh flex-col items-center justify-center gap-3 overflow-hidden px-3 pt-[calc(env(safe-area-inset-top)+8px)] pb-[calc(env(safe-area-inset-bottom)+8px)] overscroll-none" onKeyDown={onKey}>
-      <div className="story-frame relative overflow-hidden rounded-2xl" style={{ backgroundColor: ended ? "#1c1c1c" : ground }}>
+    <main className="flex h-dvh flex-col items-center justify-center gap-3 overflow-hidden px-3 pt-[calc(env(safe-area-inset-top)+8px)] pb-[calc(env(safe-area-inset-bottom)+8px)] overscroll-none">
+      <div className="story-frame relative overflow-hidden rounded-2xl" style={{ backgroundColor: ended ? "#3d1e4a" : ground }}>
         {/* Segmented progress bars */}
         <div className="absolute inset-x-3 top-3 z-20 flex gap-1" aria-hidden>
-          {CARD_IDS.map((cid, i) => (
+          {ids.map((cid, i) => (
             <div key={cid} className="h-1 flex-1 overflow-hidden rounded-full bg-white/35">
               <div className="h-full rounded-full bg-white" style={{ width: `${ended || i < index ? 100 : i === index ? (reduced ? 100 : progress * 100) : 0}%` }} />
             </div>
@@ -254,6 +261,8 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
             zipState={zip}
             zipLabel={zipLabel}
             onShareSummary={() => share("summary")}
+            storyCount={ids.length}
+            xCount={xCount}
             shareState={sh}
             caption={caption}
             setCaption={setCaption}
@@ -269,14 +278,14 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
             onContextMenu={(e) => e.preventDefault()}
             role="group"
             aria-roledescription="story"
-            aria-label={`Card ${index + 1} of ${CARD_IDS.length}`}
+            aria-label={`Card ${index + 1} of ${ids.length}`}
           >
             {current?.status === "ready" ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img key={id} src={current.url} alt={copy[id].alt} draggable={false} className="card-in absolute inset-0 h-full w-full" />
             ) : current?.status === "error" ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-ink p-8 text-center">
-                <p className="text-lg text-cream">This card did not load. Your connection may have dropped.</p>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-night p-8 text-center">
+                <p className="text-lg text-bone">This card did not load. Your connection may have dropped.</p>
                 <Button
                   variant="primary"
                   onPointerDown={(e) => e.stopPropagation()}
@@ -289,9 +298,6 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
             ) : (
               <div className="skeleton absolute inset-0" aria-label="Loading card" />
             )}
-            <span className="sr-only" aria-live="polite">
-              {paused && !hidden ? "Paused" : ""}
-            </span>
           </div>
         )}
       </div>
@@ -324,6 +330,10 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
           </div>
         ) : null}
         <div className="flex items-center justify-center gap-2">
+          {/* The paused state sits with the controls, never on the card itself. */}
+          <span aria-live="polite" className={paused && !hidden && !ended ? "rounded-full bg-panel px-3 py-1 text-sm font-bold text-bone" : "sr-only"}>
+            {paused && !hidden && !ended ? "Paused" : ""}
+          </span>
           {!ended ? (
             <Button variant="ghost" icon={<Archive size={16} aria-hidden />} state={zip} busyLabel={zipLabel} doneLabel="Saved" onClick={downloadAll}>
               Download all
@@ -335,6 +345,7 @@ export function StoryViewer({ stats, onDisconnect }: Props) {
             </Button>
           ) : null}
         </div>
+        {extra}
       </div>
     </main>
   );
@@ -350,11 +361,15 @@ function EndScreen(props: {
   caption: string;
   setCaption: (s: string) => void;
   onCopy: () => void;
+  storyCount: number;
+  xCount: number;
 }) {
   return (
-    <div className="card-in absolute inset-0 flex flex-col justify-center gap-5 overflow-y-auto p-6 pt-10 text-cream">
-      <h2 className="font-display text-5xl leading-none text-lime">that&apos;s the lot.</h2>
-      <p className="text-base text-cream/80">Eleven cards, yours to keep. Share one, save them all, or watch again.</p>
+    <div className="card-in absolute inset-0 flex flex-col justify-center gap-5 overflow-y-auto p-6 pt-10 text-bone">
+      <h2 className="font-display text-5xl leading-none text-accent">that&apos;s the lot.</h2>
+      <p className="text-base text-bone/80">
+        {props.storyCount} story cards and {props.xCount} wide versions for X, yours to keep. Share the summary, save them all, or watch again.
+      </p>
       <div className="flex flex-col gap-2">
         <Button variant="primary" icon={<Archive size={18} aria-hidden />} state={props.zipState} busyLabel={props.zipLabel} doneLabel="Saved" onClick={props.onDownloadAll}>
           Download all
@@ -367,7 +382,7 @@ function EndScreen(props: {
         </Button>
       </div>
       <div className="flex flex-col gap-2">
-        <label htmlFor="caption" className="text-sm font-bold text-cream/80">
+        <label htmlFor="caption" className="text-sm font-bold text-bone/80">
           Caption draft, edit it however you like
         </label>
         <textarea
@@ -375,7 +390,7 @@ function EndScreen(props: {
           value={props.caption}
           onChange={(e) => props.setCaption(e.target.value)}
           rows={3}
-          className="w-full resize-none rounded-xl bg-[#262626] p-3 text-base text-cream"
+          className="w-full resize-none rounded-xl bg-panel p-3 text-base text-bone"
         />
         <div className="flex gap-2">
           <Button icon={<Copy size={16} aria-hidden />} onClick={props.onCopy}>
@@ -385,13 +400,13 @@ function EndScreen(props: {
             href={xIntentUrl(props.caption)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#262626] px-4 text-base font-bold text-cream hover:bg-[#333]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-panel px-4 text-base font-bold text-bone hover:bg-panel-hi"
           >
             <ExternalLink size={16} aria-hidden />
             Open X
           </a>
         </div>
-        <p className="text-sm text-cream/70">Opens a draft post on X. Nothing is posted until you press Post there.</p>
+        <p className="text-sm text-bone/70">Opens a draft post on X. Nothing is posted until you press Post there.</p>
       </div>
     </div>
   );

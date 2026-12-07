@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<!-- Year Wrap fallback art: steps. Black on white, halftone dots, no text. -->
+<defs>
+  <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="7.5" fill="#000"/></pattern>
+  <pattern id="dense" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="8.6" fill="#000"/></pattern>
+  <pattern id="light" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="5" fill="#000"/></pattern>
+  <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="#fff"/>
+<g filter="url(#rough)">
+<path d="M 120 900 L 120 760 L 300 760 L 300 620 L 480 620 L 480 480 L 660 480 L 660 340 L 840 340 L 840 900 Z" fill="url(#dots)" stroke="#000" stroke-width="22" stroke-linejoin="round"/>
+<g transform="translate(180 720) rotate(-10)"><ellipse cx="0" cy="0" rx="22" ry="34" fill="#000"/><circle cx="0" cy="-48" r="12" fill="#000"/></g>
+<g transform="translate(238 720) rotate(10)"><ellipse cx="0" cy="0" rx="22" ry="34" fill="#000"/><circle cx="0" cy="-48" r="12" fill="#000"/></g>
+<g transform="translate(360 580) rotate(-10)"><ellipse cx="0" cy="0" rx="22" ry="34" fill="#000"/><circle cx="0" cy="-48" r="12" fill="#000"/></g>
+<g transform="translate(418 580) rotate(10)"><ellipse cx="0" cy="0" rx="22" ry="34" fill="#000"/><circle cx="0" cy="-48" r="12" fill="#000"/></g>
+<g transform="translate(540 440) rotate(-10)"><ellipse cx="0" cy="0" rx="22" ry="34" fill="#000"/><circle cx="0" cy="-48" r="12" fill="#000"/></g>
+<g transform="translate(598 440) rotate(10)"><ellipse cx="0" cy="0" rx="22" ry="34" fill="#000"/><circle cx="0" cy="-48" r="12" fill="#000"/></g>
+<g transform="translate(720 300) rotate(-10)"><ellipse cx="0" cy="0" rx="22" ry="34" fill="#000"/><circle cx="0" cy="-48" r="12" fill="#000"/></g>
+<g transform="translate(778 300) rotate(10)"><ellipse cx="0" cy="0" rx="22" ry="34" fill="#000"/><circle cx="0" cy="-48" r="12" fill="#000"/></g>
+</g>
+</svg>
